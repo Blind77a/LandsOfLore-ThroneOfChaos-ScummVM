@@ -25,6 +25,9 @@ Further quality-of-life improvements (starting with the inventory) are planned.
 - **Matching look:** the sidebar background is built at runtime from the game's
   own stone interface art, so it blends with the original screen.
 - **Centered 4:3 view** until the map becomes available in the story.
+- **WASD movement:** W/S move forward/back, A/D slide left/right, Q/E turn
+  left/right (the arrow keys, Home/PgUp and the numpad still work; all are
+  rebindable in ScummVM's keymap options).
 - Fix for a crash (assertion) on an unpaired mouse button release.
 - Debug console commands `give_atlas` and `reveal_map`.
 

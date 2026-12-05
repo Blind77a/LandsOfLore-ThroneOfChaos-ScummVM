@@ -227,11 +227,13 @@ void KyraRpgEngine::addKeymapAction(Common::Keymap *const keyMap, const char *ac
 	keyMap->addAction(act);
 }
 
-void KyraRpgEngine::addKeymapAction(Common::Keymap *const keyMap, const char *actionId, const Common::U32String &actionDesc, Common::KeyState eventKeyState, const Common::String &mapping1, const Common::String &mapping2) {
+void KyraRpgEngine::addKeymapAction(Common::Keymap *const keyMap, const char *actionId, const Common::U32String &actionDesc, Common::KeyState eventKeyState, const Common::String &mapping1, const Common::String &mapping2, const char *mapping3) {
 	Common::Action *act = new Common::Action(actionId, actionDesc);
 	act->setKeyEvent(eventKeyState);
 	act->addDefaultInputMapping(mapping1);
 	act->addDefaultInputMapping(mapping2);
+	if (mapping3)
+		act->addDefaultInputMapping(mapping3);
 	keyMap->addAction(act);
 }
 

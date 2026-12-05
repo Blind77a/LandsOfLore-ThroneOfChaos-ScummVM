@@ -28,6 +28,9 @@ inventory, are planned.
   level as you explore, with the level name, walls, doors and the party's
   position and facing. Before that the game is shown centered.
 - The full-screen automap from the inventory works as before.
+- **WASD movement.** W/S move forward/back, A/D slide left/right, Q/E turn
+  left/right, in addition to the original arrow keys, Home/PgUp and numpad.
+  They can be rebound in ScummVM's keymap options.
 - Debug console (Ctrl+Alt+D) commands: `give_atlas`, `reveal_map`.
 - Set `lol_widescreen=false` in the game's ScummVM config section to get the
   original 4:3 layout back.
@@ -65,6 +68,7 @@ plain engine/backend code.
   output; clicks outside the game area are ignored.
 - `engines/kyra/engine/lol.*`, `gui/gui_lol.cpp`, `gui/debugger.*`: hooks,
   debug commands, and a fix for a button-release assertion.
+- `engines/kyra/engine/lol.cpp`, `kyra_rpg.*`: Q/W/E/A/S/D movement keys.
 - `backends/graphics/windowed.h`, `opengl/opengl-graphics.cpp`: aspect ratio
   correction for 200-line modes wider than 320 pixels.
 - `lol-widescreen/`: build, setup and test scripts.
