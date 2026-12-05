@@ -1293,6 +1293,27 @@ private:
 	void printMapText(uint16 stringId, int x, int y);
 	void printMapExitButtonText();
 
+	// widescreen sidebar automap (sidebar_lol.cpp)
+public:
+	void updateSidebar() override;
+private:
+	enum { kSidebarWidth = 108 };	// 320 + 108 = 428x200, ~16:9 with aspect correction
+	void initSidebar();
+	void sidebarPickColors();
+	void sidebarBuildBackground(int w);
+	void sidebarDrawMap(uint8 *buf, int w);
+	void sidebarFill(uint8 *buf, int pitch, int x, int y, int w, int h, uint8 col);
+	bool sidebarWallSolid(uint8 wall) const;
+	bool sidebarWallFeature(uint8 wall) const;
+
+	bool _sidebarActive;	// party is in the game world
+	bool _sidebarFrozen;	// full-screen automap is open (level data may be swapped)
+	uint32 _sidebarNextUpdate;
+	uint32 _sidebarPalSig;
+	uint8 _sidebarColors[8];
+	uint8 *_sidebarTmp;
+	uint8 *_sidebarBg;
+
 	uint8 _currentMapLevel;
 	uint8 *_mapOverlay;
 	const uint8 **_automapShapes;

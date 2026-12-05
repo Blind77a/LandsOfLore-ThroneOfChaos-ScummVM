@@ -94,6 +94,7 @@ MODULE_OBJS += \
 	engine/items_lol.o \
 	engine/lol.o \
 	engine/scene_lol.o \
+	engine/sidebar_lol.o \
 	engine/sprites_lol.o \
 	engine/timer_lol.o \
 	graphics/screen_lol.o \

@@ -471,6 +471,24 @@ bool Debugger_HoF::cmdPasscodes(int argc, const char **argv) {
 
 #ifdef ENABLE_LOL
 Debugger_LoL::Debugger_LoL(LoLEngine *vm) : Debugger(vm), _vm(vm) {
+	registerCmd("reveal_map", WRAP_METHOD(Debugger_LoL, cmdRevealMap));
+	registerCmd("give_atlas", WRAP_METHOD(Debugger_LoL, cmdGiveAtlas));
+}
+
+bool Debugger_LoL::cmdRevealMap(int argc, const char **argv) {
+	// Same as the original automap's hidden 'c' key: mark every block of
+	// the current level as explored.
+	for (int i = 0; i < 1024; i++)
+		_vm->_levelBlockProperties[i].flags |= 7;
+	debugPrintf("Current level fully revealed.\n");
+	return true;
+}
+
+bool Debugger_LoL::cmdGiveAtlas(int argc, const char **argv) {
+	// Enable automap recording (game flag 252), as owning the Magic Atlas does.
+	_vm->_flagsTable[31] |= 0x10;
+	debugPrintf("Automap recording enabled.\n");
+	return true;
 }
 #endif // ENABLE_LOL
 

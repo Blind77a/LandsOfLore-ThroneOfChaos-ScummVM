@@ -675,7 +675,8 @@ void LoLEngine::gui_toggleButtonDisplayMode(int shapeIndex, int mode) {
 
 	int pageNum = 0;
 
-	assert(shapeIndex - subst >= 0 && shapeIndex - subst < 11);
+	// shapeIndex is 0 when a release arrives without a highlighted button.
+	assert(shapeIndex == 0 || (shapeIndex - subst >= 0 && shapeIndex - subst < 11));
 	int16 x1 = shapeIndex ? buttonX[shapeIndex - subst] : 0;
 	int16 y1 = shapeIndex ? buttonY[shapeIndex - subst] : 0;
 	int16 x2 = 0;
@@ -796,7 +797,7 @@ void LoLEngine::gui_updateInput() {
 
 void LoLEngine::gui_triggerEvent(int eventType) {
 	Common::Event evt;
-	evt.mouse.x = _mouseX;
+	evt.mouse.x = _mouseX + (_screen->getSidebarWidth() ? _screen->getGameOffsetX() : 0);
 	evt.mouse.y = _mouseY;
 
 	if (eventType == 65 || eventType == 199) {

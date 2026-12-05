@@ -313,7 +313,15 @@ protected:
 	 * @returns the desired aspect ratio of the game surface.
 	 */
 	frac_t getDesiredGameAspectRatio() const {
-		if (getHeight() == 0 || gameNeedsAspectRatioCorrection()) {
+		if (getHeight() == 0)
+			return intToFrac(4) / 3;
+
+		if (gameNeedsAspectRatioCorrection()) {
+			// Widescreen variants of 200 (or 400) line modes keep the
+			// 1.2:1 pixel aspect of 320x200 instead of being squeezed to 4:3.
+			const uint w = getWidth(), h = getHeight();
+			if ((h == 200 && w > 320) || (h == 400 && w > 640))
+				return intToFrac(w * 5) / (h * 6);
 			return intToFrac(4) / 3;
 		}
 

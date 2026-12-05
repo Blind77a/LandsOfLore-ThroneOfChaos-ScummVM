@@ -1,0 +1,73 @@
+# Lands of Lore Widescreen (ScummVM fork)
+
+An unofficial fork of [ScummVM](https://www.scummvm.org) that adds a 16:9 mode
+with an always-visible automap to *Lands of Lore: The Throne of Chaos*
+(DOS CD / floppy, 256 color VGA versions).
+
+This is **not** an official ScummVM release and is not endorsed by the ScummVM
+team. Bugs found with this build should be reported here, not to ScummVM.
+
+## Features
+
+- **16:9 output.** The game still renders at its original 320x200; the output
+  is 428x200, which is 16:9 with aspect ratio correction (the original's tall
+  pixels).
+- **Live automap sidebar.** Once the party owns the Magic Atlas, the game sits
+  at the left and the extra space on the right shows the automap of the current
+  level as you explore, with the level name, walls, doors and the party's
+  position and facing. Before that the game is shown centered.
+- The full-screen automap from the inventory works as before.
+- Debug console (Ctrl+Alt+D) commands: `give_atlas`, `reveal_map`.
+- Set `lol_widescreen=false` in the game's ScummVM config section to get the
+  original 4:3 layout back.
+
+## Game data
+
+**No game files are included in this repository, and none may be added.**
+You need your own copy of the game. For the GOG release (which ships the CD as
+a disc image) run:
+
+    powershell -ExecutionPolicy Bypass -File lol-widescreen/setup-gog.ps1
+
+This extracts the files into `lol-widescreen/gamedata` (git-ignored). The
+sidebar background is read from the game's own `PLAYFLD.CPS` at runtime.
+
+## Building (Windows)
+
+Requirements: Visual Studio 2022 or its Build Tools (C++ workload), CMake,
+Ninja, Git Bash, Python 3. From Git Bash:
+
+    lol-widescreen/build.sh
+
+SDL2 is downloaded on the first build. The result is
+`build-lol/svm/out/scummvm.exe`. Start the game with `lol-widescreen/play.bat`.
+
+Other platforms can use ScummVM's normal `./configure && make`; the changes are
+plain engine/backend code.
+
+## Changes compared to ScummVM
+
+- `engines/kyra/engine/sidebar_lol.cpp` (new): sidebar automap rendering.
+- `engines/kyra/graphics/screen.*`: sidebar buffer, horizontal output offset,
+  text and bitmap helpers.
+- `engines/kyra/engine/kyra_v1.cpp`, `kyra_v1.h`: mouse mapping for the wider
+  output; clicks outside the game area are ignored.
+- `engines/kyra/engine/lol.*`, `gui/gui_lol.cpp`, `gui/debugger.*`: hooks,
+  debug commands, and a fix for a button-release assertion.
+- `backends/graphics/windowed.h`, `opengl/opengl-graphics.cpp`: aspect ratio
+  correction for 200-line modes wider than 320 pixels.
+- `lol-widescreen/`: build, setup and test scripts.
+
+See the git history of the `lol-widescreen` branch for details.
+
+## License
+
+ScummVM, and therefore this fork, is licensed under the GNU General Public
+License version 3 or (at your option) any later version; see
+[COPYING](../COPYING) and the bundled licenses in [LICENSES](../LICENSES).
+All modifications here are released under the same license. ScummVM is
+copyright of the ScummVM Team; see [AUTHORS](../AUTHORS) and
+[COPYRIGHT](../COPYRIGHT).
+
+*Lands of Lore* and *Westwood Studios* are trademarks of their respective
+owners. This project is not affiliated with or endorsed by them.

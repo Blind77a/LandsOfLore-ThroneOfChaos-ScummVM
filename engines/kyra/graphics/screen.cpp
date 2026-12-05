@@ -103,9 +103,97 @@ Screen::Screen(KyraEngine_v1 *vm, OSystem *system, const ScreenDim *dimTable, co
 	_dualPaletteModeSplitY = 0;
 
 	_idleUpdateTimer = 0;
+
+	_sidebarW = 0;
+	_sidebarBuf = nullptr;
+	_sidebarDirty = false;
+	_sidebarVisible = false;
+	_gameOffsX = 0;
+}
+
+void Screen::setSidebarWidth(int width) {
+	delete[] _sidebarBuf;
+	_sidebarBuf = nullptr;
+	_sidebarW = MAX(width, 0);
+	if (_sidebarW)
+		_sidebarBuf = new uint8[_sidebarW * SCREEN_H]();
+	_sidebarDirty = true;
+	_sidebarVisible = false;
+	_gameOffsX = _sidebarW / 2;
+}
+
+void Screen::setSidebarVisible(bool visible) {
+	if (!_sidebarW || visible == _sidebarVisible)
+		return;
+	_sidebarVisible = visible;
+	_gameOffsX = visible ? 0 : _sidebarW / 2;
+	_system->fillScreen(0);
+	_forceFullUpdate = true;
+	_sidebarDirty = true;
+}
+
+bool Screen::loadBitmapToBuffer(const char *filename, uint8 *dst, uint32 dstSize) {
+	uint32 fileSize = 0;
+	uint8 *srcData = _vm->resource()->fileData(filename, &fileSize);
+	if (!srcData)
+		return false;
+
+	const uint8 compType = srcData[2];
+	const uint32 imgSize = READ_LE_UINT32(srcData + 4);
+	const uint16 palSize = READ_LE_UINT16(srcData + 8);
+	const uint8 *srcPtr = srcData + 10 + palSize;
+
+	bool res = true;
+	uint8 *tmp = new uint8[MAX<uint32>(imgSize, dstSize)]();
+	if (compType == 0)
+		memcpy(tmp, srcPtr, MIN<uint32>(imgSize, fileSize - 10 - palSize));
+	else if (compType == 4)
+		Screen::decodeFrame4(srcPtr, tmp, imgSize);
+	else
+		res = false;
+
+	if (res)
+		memcpy(dst, tmp, dstSize);
+	delete[] tmp;
+	delete[] srcData;
+	return res;
+}
+
+int Screen::getTextWidthForFont(const char *str, FontId fontId) {
+	Font *fnt = (fontId >= 0 && fontId < FID_NUM) ? _fonts[fontId] : nullptr;
+	if (!fnt || !str || fnt->getType() != Font::kASCII)
+		return 0;
+	int w = 0;
+	for (const char *s = str; *s; ++s)
+		w += fnt->getCharWidth((uint8)*s);
+	return w;
+}
+
+int Screen::drawTextToBuffer(const char *str, FontId fontId, uint8 *dst, int pitch, int height, int x, int y, uint8 color) {
+	Font *fnt = (fontId >= 0 && fontId < FID_NUM) ? _fonts[fontId] : nullptr;
+	if (!fnt || !str || fnt->getType() != Font::kASCII)
+		return x;
+
+	uint8 cmap[16];
+	memset(cmap, 0, sizeof(cmap));
+	cmap[1] = color;
+	fnt->setColorMap(cmap);
+
+	const int h = fnt->getHeight();
+	for (const char *s = str; *s; ++s) {
+		const uint8 c = (uint8)*s;
+		const int cw = fnt->getCharWidth(c);
+		if (x >= 0 && x + cw <= pitch && y >= 0 && y + h <= height)
+			fnt->drawChar(c, dst + y * pitch + x, pitch, 1);
+		x += cw;
+	}
+
+	fnt->setColorMap(_textColorsMap);
+	return x;
 }
 
 Screen::~Screen() {
+	delete[] _sidebarBuf;
 	for (int i = 0; i < SCREEN_OVLS_NUM; ++i)
 		delete[] _sjisOverlayPtrs[i];
 
@@ -369,7 +457,7 @@ Common::Error Screen::setResolution() {
 		if (_debugEnabled)
 			width = 640;
 		else
-			width = 320;
+			width = 320 + _sidebarW;
 	}
 
 	if (_vm->gameFlags().platform == Common::kPlatformSegaCD)
@@ -385,6 +473,8 @@ Common::Error Screen::setResolution() {
 		initGraphics(width, height);
 		_system->getPaletteManager()->setPalette(palette, 0, 256);
 	}
+
+	_sidebarDirty = true;
 
 	return Common::kNoError;
 }
@@ -419,6 +509,9 @@ void Screen::enableHiColorMode(bool enabled) {
 }
 
 int Screen::updateScreen() {
+	if (_sidebarW && !_debugEnabled)
+		_vm->updateSidebar();
+
 	int res = 0;
 	if (_forceFullUpdate) {
 		res = SCREEN_W * SCREEN_H;
@@ -431,6 +524,14 @@ int Screen::updateScreen() {
 
 	bool needRealUpdate = _forceFullUpdate || !_dirtyRects.empty() || _paletteChanged;
 	_paletteChanged = false;
+
+	if (_sidebarW && _sidebarVisible && !_debugEnabled) {
+		if (_sidebarDirty || _forceFullUpdate) {
+			_system->copyRectToScreen(_sidebarBuf, _sidebarW, SCREEN_W, 0, _sidebarW, SCREEN_H);
+			_sidebarDirty = false;
+			needRealUpdate = true;
+		}
+	}
 
 	if (_useOverlays)
 		updateDirtyRectsOvl();
@@ -471,12 +572,12 @@ void Screen::updateBackendScreen(bool) {
 
 void Screen::updateDirtyRects() {
 	if (_forceFullUpdate) {
-		_system->copyRectToScreen(getCPagePtr(0), SCREEN_W, 0, _yTransOffs, SCREEN_W, _screenHeight - _yTransOffs);
+		_system->copyRectToScreen(getCPagePtr(0), SCREEN_W, _gameOffsX, _yTransOffs, SCREEN_W, _screenHeight - _yTransOffs);
 	} else {
 		const byte *page0 = getCPagePtr(0);
 		Common::List<Common::Rect>::iterator it;
 		for (it = _dirtyRects.begin(); it != _dirtyRects.end(); ++it) {
-			_system->copyRectToScreen(page0 + it->top * SCREEN_W + it->left, SCREEN_W, it->left, it->top + _yTransOffs, it->width(), it->height());
+			_system->copyRectToScreen(page0 + it->top * SCREEN_W + it->left, SCREEN_W, it->left + _gameOffsX, it->top + _yTransOffs, it->width(), it->height());
 		}
 	}
 	_forceFullUpdate = false;

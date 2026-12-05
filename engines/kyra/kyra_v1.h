@@ -143,6 +143,15 @@ public:
 	// access to Kyra specific functionallity
 	Resource *resource() { return _res; }
 	virtual Screen *screen() = 0;
+
+	// Called from Screen::updateScreen() so the engine can refresh the
+	// widescreen sidebar buffer (see Screen::setSidebarWidth).
+	virtual void updateSidebar() {}
+
+	// Converts a backend x coordinate into the 320 pixel game area (widescreen
+	// output). Returns false if the point lies outside the game area.
+	bool mapScreenX(int &x);
+	bool _swallowLButtonUp, _swallowRButtonUp;
 	virtual TextDisplayer *text() { return _text; }
 	virtual GUI *gui() const { return 0; }
 	Sound *sound() { return _sound; }

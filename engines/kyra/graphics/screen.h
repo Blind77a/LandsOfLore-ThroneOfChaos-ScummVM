@@ -649,6 +649,23 @@ public:
 	int updateScreen();
 	void updateBackendScreen(bool force);
 
+	// Widescreen sidebar: an extra 8-bit area shown to the right of the
+	// 320x200 game screen. The game's own pages are never widened; the
+	// engine draws into this buffer and it is blitted at x = SCREEN_W.
+	void setSidebarWidth(int width);
+	int getSidebarWidth() const { return _sidebarW; }
+	// Hidden: the game screen is centered in the wide output. Shown: the game
+	// screen sits at the left edge and the sidebar fills the right.
+	void setSidebarVisible(bool visible);
+	bool isSidebarVisible() const { return _sidebarVisible; }
+	int getGameOffsetX() const { return _gameOffsX; }
+	bool loadBitmapToBuffer(const char *filename, uint8 *dst, uint32 dstSize);
+	uint8 *getSidebarBuffer() { return _sidebarBuf; }
+	void markSidebarDirty() { _sidebarDirty = true; }
+	// Draws ASCII text with one of the loaded fonts into an arbitrary 8-bit buffer.
+	int drawTextToBuffer(const char *str, FontId fontId, uint8 *dst, int pitch, int height, int x, int y, uint8 color);
+	int getTextWidthForFont(const char *str, FontId fontId);
+
 	uint32 _idleUpdateTimer;
 
 	// debug functions
@@ -1002,6 +1019,13 @@ protected:
 
 	// debug
 	bool _debugEnabled;
+
+	// widescreen sidebar
+	int _sidebarW;
+	uint8 *_sidebarBuf;
+	bool _sidebarDirty;
+	bool _sidebarVisible;
+	int _gameOffsX;
 };
 
 } // End of namespace Kyra

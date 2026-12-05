@@ -203,6 +203,13 @@ LoLEngine::LoLEngine(OSystem *system, const GameFlags &flags) : KyraRpgEngine(sy
 
 	_mapOverlay = 0;
 	_automapShapes = 0;
+
+	_sidebarActive = _sidebarFrozen = false;
+	_sidebarNextUpdate = 0;
+	_sidebarPalSig = 0xFFFFFFFF;
+	memset(_sidebarColors, 0, sizeof(_sidebarColors));
+	_sidebarTmp = nullptr;
+	_sidebarBg = nullptr;
 	_defaultLegendData = 0;
 	_mapCursorOverlay = 0;
 
@@ -237,6 +244,9 @@ LoLEngine::LoLEngine(OSystem *system, const GameFlags &flags) : KyraRpgEngine(sy
 LoLEngine::~LoLEngine() {
 	setupPrologueData(false);
 	releaseTempData();
+
+	delete[] _sidebarTmp;
+	delete[] _sidebarBg;
 
 	delete[] _landsFile;
 	delete[] _levelLangFile;
@@ -384,6 +394,8 @@ GUI *LoLEngine::gui() const {
 Common::Error LoLEngine::init() {
 	_screen = new Screen_LoL(this, _system);
 	assert(_screen);
+
+	initSidebar();
 
 	Common::Error err = _screen->setResolution();
 	if (err.getCode() != Common::kNoError)
@@ -936,6 +948,8 @@ void LoLEngine::runLoop() {
 	enableSysTimer(2);
 
 	_flagsTable[73] |= 0x08;
+
+	_sidebarActive = true;
 
 	while (!shouldQuit()) {
 		if (_gameToLoad != -1) {
@@ -4136,6 +4150,7 @@ void LoLEngine::displayAutomap() {
 
 	bool exitAutomap = false;
 	_mapUpdateNeeded = false;
+	_sidebarFrozen = true;
 
 	restoreBlockTempData(_currentMapLevel);
 	loadMapLegendData(_currentMapLevel);
@@ -4193,6 +4208,7 @@ void LoLEngine::displayAutomap() {
 	addLevelItems();
 	gui_notifyButtonListChanged();
 	enableSysTimer(2);
+	_sidebarFrozen = false;
 }
 
 void LoLEngine::updateAutoMap(uint16 block) {

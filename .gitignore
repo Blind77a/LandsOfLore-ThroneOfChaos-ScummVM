@@ -318,3 +318,17 @@ __pycache__/
 #Ignore Claude instruction files
 CLAUDE.md
 .claude
+
+# Lands of Lore Widescreen fork: build output, local game data, saves and test captures
+/build-lol/
+/lol-widescreen/gamedata/
+/lol-widescreen/play/
+/lol-widescreen/test/
+# Never commit game files
+*.PAK
+*.TLK
+*.CPS
+*.ADL
+*.VOC
+*.WSA
+*.SHP

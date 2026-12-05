@@ -1,3 +1,7 @@
+> **This is an unofficial fork: Lands of Lore Widescreen.** It adds a 16:9 mode with a live automap
+> sidebar to Lands of Lore: The Throne of Chaos. See [lol-widescreen/README.md](lol-widescreen/README.md).
+> It is not an official ScummVM release; please do not report its bugs to the ScummVM team.
+
 # [ScummVM README](https://www.scummvm.org/) · [![Translation status](https://translations.scummvm.org/widgets/scummvm/-/scummvm/svg-badge.svg)](https://translations.scummvm.org/engage/scummvm/?utm_source=widget) [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md#pull-requests)
 
 ## About ScummVM

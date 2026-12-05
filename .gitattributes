@@ -8,3 +8,6 @@
 *.sh text eol=lf
 /config* text eol=lf
 configure.engine text eol=lf
+
+# Lands of Lore Widescreen fork: Windows batch files need CRLF
+/lol-widescreen/*.bat text eol=crlf

@@ -66,6 +66,7 @@ KyraEngine_v1::KyraEngine_v1(OSystem *system, const GameFlags &flags)
 	_totalPlaySecs = _lastSecTick = _lastSecTickAtPauseStart = 0;
 
 	_mouseX = _mouseY = 0;
+	_swallowLButtonUp = _swallowRButtonUp = false;
 	_transOffsY = 0;
 	_asciiCodeEvents = _kbEventSkip = false;
 
@@ -215,7 +216,21 @@ Common::Point KyraEngine_v1::getMousePos() {
 		mouse.y >>= 1;
 	}
 
+	int x = mouse.x;
+	mapScreenX(x);
+	mouse.x = x;
+
 	return mouse;
+}
+
+bool KyraEngine_v1::mapScreenX(int &x) {
+	Screen *scr = screen();
+	if (!scr || !scr->getSidebarWidth())
+		return true;
+	x -= scr->getGameOffsetX();
+	const bool inside = (x >= 0 && x < Screen::SCREEN_W);
+	x = CLIP<int>(x, 0, Screen::SCREEN_W - 1);
+	return inside;
 }
 
 void KyraEngine_v1::setMousePos(int x, int y) {
@@ -223,6 +238,8 @@ void KyraEngine_v1::setMousePos(int x, int y) {
 		x <<= 1;
 		y <<= 1;
 	}
+	if (screen() && screen()->getSidebarWidth())
+		x += screen()->getGameOffsetX();
 	_system->warpMouse(x, y);
 
 	// Feed the event manager an artficial mouse move event, since warpMouse() won't generate one.
@@ -292,7 +309,18 @@ int KyraEngine_v1::checkInput(Button *buttonList, bool mainLoop, int eventFlag) 
 
 		case Common::EVENT_LBUTTONDOWN:
 		case Common::EVENT_LBUTTONUP: {
-			_mouseX = event.mouse.x;
+			// Clicks outside the game area (sidebar, side bars) are dropped,
+			// together with the matching button release.
+			int mx = event.mouse.x;
+			const bool inside = mapScreenX(mx);
+			if (event.type == Common::EVENT_LBUTTONDOWN && !inside) {
+				_swallowLButtonUp = true;
+				break;
+			} else if (event.type == Common::EVENT_LBUTTONUP && _swallowLButtonUp) {
+				_swallowLButtonUp = false;
+				break;
+			}
+			_mouseX = mx;
 			_mouseY = event.mouse.y - _transOffsY;
 			if (_flags.useHiRes) {
 				_mouseX >>= 1;
@@ -304,7 +332,16 @@ int KyraEngine_v1::checkInput(Button *buttonList, bool mainLoop, int eventFlag) 
 
 		case Common::EVENT_RBUTTONDOWN:
 		case Common::EVENT_RBUTTONUP: {
-			_mouseX = event.mouse.x;
+			int mx = event.mouse.x;
+			const bool inside = mapScreenX(mx);
+			if (event.type == Common::EVENT_RBUTTONDOWN && !inside) {
+				_swallowRButtonUp = true;
+				break;
+			} else if (event.type == Common::EVENT_RBUTTONUP && _swallowRButtonUp) {
+				_swallowRButtonUp = false;
+				break;
+			}
+			_mouseX = mx;
 			_mouseY = event.mouse.y - _transOffsY;
 			if (_flags.useHiRes) {
 				_mouseX >>= 1;
