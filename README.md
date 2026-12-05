@@ -1,6 +1,52 @@
-> **This is an unofficial fork: Lands of Lore Widescreen.** It adds a 16:9 mode with a live automap
-> sidebar to Lands of Lore: The Throne of Chaos. See [lol-widescreen/README.md](lol-widescreen/README.md).
-> It is not an official ScummVM release; please do not report its bugs to the ScummVM team.
+# Lands of Lore Widescreen — an unofficial ScummVM fork
+
+![Lands of Lore in 16:9 with the live automap sidebar](lol-widescreen/screenshots/widescreen.png)
+
+*Screenshot of the game running in this fork. Game artwork © its respective owners.*
+
+## Purpose
+
+*Lands of Lore: The Throne of Chaos* (Westwood, 1993) was drawn for 4:3 screens,
+and its automap can only be viewed full-screen from the inventory. This fork
+makes the game fill a 16:9 display and uses the extra space for a map that is
+always visible, so you never have to leave the game view to check where you are.
+Further quality-of-life improvements (starting with the inventory) are planned.
+
+## Features
+
+- **16:9 output** with the original pixel art untouched: the game still renders
+  at 320x200; the output is 428x200, which is exactly 16:9 with aspect ratio
+  correction.
+- **Live automap sidebar** once the party owns the Magic Atlas: the current
+  level's explored area, walls, doors and switches, and the party's position and
+  facing. It zooms in while the explored area is small and follows the party on
+  large levels.
+- **Level name** shown at the top of the sidebar, in the game's own font.
+- **Matching look:** the sidebar background is built at runtime from the game's
+  own stone interface art, so it blends with the original screen.
+- **Centered 4:3 view** until the map becomes available in the story.
+- Fix for a crash (assertion) on an unpaired mouse button release.
+- Debug console commands `give_atlas` and `reveal_map`.
+
+Build instructions, game data setup, the list of changed files and license
+details are in [lol-widescreen/README.md](lol-widescreen/README.md).
+
+## AI disclosure
+
+The code, scripts and documentation in this fork were generated with an AI
+assistant (Claude, by Anthropic), directed, tested and published by Blind77a.
+
+## Not an official ScummVM release
+
+This fork is not made, endorsed or supported by the ScummVM team; please do not
+report its bugs to them. It is distributed under the same GPL v3 (or later)
+license as ScummVM. No game data is included — you need your own copy of the
+game. *Lands of Lore* and *Westwood Studios* are trademarks of their respective
+owners; this project is not affiliated with them.
+
+The original ScummVM README follows.
+
+---
 
 # [ScummVM README](https://www.scummvm.org/) · [![Translation status](https://translations.scummvm.org/widgets/scummvm/-/scummvm/svg-badge.svg)](https://translations.scummvm.org/engage/scummvm/?utm_source=widget) [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md#pull-requests)
 

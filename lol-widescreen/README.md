@@ -7,6 +7,17 @@ with an always-visible automap to *Lands of Lore: The Throne of Chaos*
 This is **not** an official ScummVM release and is not endorsed by the ScummVM
 team. Bugs found with this build should be reported here, not to ScummVM.
 
+![Lands of Lore in 16:9 with the live automap sidebar](screenshots/widescreen.png)
+
+*Screenshot of the game running in this fork. Game artwork © its respective owners.*
+
+## Purpose
+
+The original game is 4:3 and its automap is only reachable full-screen through
+the inventory. This fork fills a 16:9 screen and keeps the map permanently
+visible in the extra space. More quality-of-life changes, starting with the
+inventory, are planned.
+
 ## Features
 
 - **16:9 output.** The game still renders at its original 320x200; the output
@@ -59,6 +70,13 @@ plain engine/backend code.
 - `lol-widescreen/`: build, setup and test scripts.
 
 See the git history of the `lol-widescreen` branch for details.
+
+## AI disclosure
+
+The code, scripts and documentation in this fork were generated with an AI
+assistant (Claude, by Anthropic), directed, tested and published by Blind77a.
+Per ScummVM's [AI guidelines](../AI-GUIDELINES.md), this must also be disclosed
+in any pull request to the ScummVM project; none is planned.
 
 ## License
 
