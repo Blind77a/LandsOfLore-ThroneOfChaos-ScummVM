@@ -113,12 +113,19 @@ bool LoLEngine::invPanelUiVisible() {
 	return true;
 }
 
+// In 16:9 the slots beyond the bar are split evenly over the rows (3 x 13
+// for the 39 slots), as long as that fits the screen.
 int LoLEngine::invPanelColumns(bool wide) const {
-	return wide ? (_invPanelCanvasW - kBarX - 1) / kSlotStep : kBarSlots;
+	if (!wide)
+		return kBarSlots;
+	const int fit = (_invPanelCanvasW - kBarX - 1) / kSlotStep;
+	return MIN<int>(fit, (kInvSize - kBarSlots + kRows - 1) / kRows);
 }
 
+// The panel ends with the same margin after its last column as in 4:3.
 int LoLEngine::invPanelRight(bool wide) const {
-	return wide ? _invPanelCanvasW : kPanelRight43;
+	const int margin = kPanelRight43 - (kBarX + kBarSlots * kSlotStep);
+	return MIN<int>(_invPanelCanvasW, kBarX + invPanelColumns(wide) * kSlotStep + margin);
 }
 
 // Top of the panel part inside the sidebar: rows that do not reach into the
@@ -239,7 +246,7 @@ void LoLEngine::invPanelPasteToSidebar(uint8 *buf, int w) {
 	if (!_invPanelShown || !_invPanelWide)
 		return;
 	for (int y = invPanelSidebarTop(); y <= kBarY; ++y)
-		memcpy(buf + y * w, _invPanelCanvas + y * _invPanelCanvasW + Screen::SCREEN_W, MIN<int>(w, _invPanelCanvasW - Screen::SCREEN_W));
+		memcpy(buf + y * w, _invPanelCanvas + y * _invPanelCanvasW + Screen::SCREEN_W, CLIP<int>(invPanelRight(true) - Screen::SCREEN_W, 0, w));
 }
 
 bool LoLEngine::interceptMouseDown(int x, int y, bool rightButton) {

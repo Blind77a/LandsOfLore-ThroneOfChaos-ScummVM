@@ -47,7 +47,7 @@ there just like in the bar, and the bar's arrows still scroll everything.
 | 4:3 (side map off, or before the Magic Atlas) | 16:9 (side map on) |
 |:---:|:---:|
 | ![Expanded inventory in 4:3](lol-widescreen/screenshots/inventory-4x3.png) | ![Expanded inventory in 16:9](lol-widescreen/screenshots/inventory-16x9.png) |
-| 9 slots in the bar + 27 above it: 36 of the 48 slots at once | The rows reach into the sidebar: all 48 slots at once, map still visible |
+| 9 slots in the bar + 27 above it: 36 of the 48 slots at once | Three even rows of 13 reach into the sidebar: all 48 slots at once, map still visible |
 
 *Screenshots of the game running in this fork. Game artwork © its respective owners.*
 

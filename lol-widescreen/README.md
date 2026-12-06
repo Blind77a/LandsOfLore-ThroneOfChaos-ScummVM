@@ -31,8 +31,8 @@ with an expandable inventory.
   shows or hides the sidebar; with it off the game is shown centered in 4:3.
 - **Expandable inventory.** A new arrow button left of the inventory bar opens
   three more rows of slots above the bar (and closes them again). In 4:3 the
-  rows are as wide as the bar; with the sidebar visible they reach into it,
-  so all 48 inventory slots are on screen at once. Items are picked up and
+  rows are as wide as the bar; with the sidebar visible they are three even
+  rows of 13 that reach into it, so all 48 inventory slots are on screen at once. Items are picked up and
   put down there exactly as in the bar. The rows continue upwards from the
   bar, and the bar's arrows still scroll everything.
 - The full-screen automap from the inventory works as before.
@@ -52,7 +52,7 @@ there just like in the bar, and the bar's arrows still scroll everything.
 | 4:3 (side map off, or before the Magic Atlas) | 16:9 (side map on) |
 |:---:|:---:|
 | ![Expanded inventory in 4:3](screenshots/inventory-4x3.png) | ![Expanded inventory in 16:9](screenshots/inventory-16x9.png) |
-| 9 slots in the bar + 27 above it: 36 of the 48 slots at once | The rows reach into the sidebar: all 48 slots at once, map still visible |
+| 9 slots in the bar + 27 above it: 36 of the 48 slots at once | Three even rows of 13 reach into the sidebar: all 48 slots at once, map still visible |
 
 *Screenshots of the game running in this fork. Game artwork © its respective owners.*
 
