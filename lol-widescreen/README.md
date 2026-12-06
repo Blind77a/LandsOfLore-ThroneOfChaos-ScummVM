@@ -25,10 +25,14 @@ with an expandable inventory.
   pixels).
 - **Live automap sidebar.** Once the party owns the Magic Atlas, the game sits
   at the left and the extra space on the right shows the automap of the current
-  level as you explore, with the level name, walls, doors and the party's
-  position and facing. Before that the game is shown centered.
-- **Side map option.** "Side map is On/Off" in the in-game Game Controls menu
-  shows or hides the sidebar; with it off the game is shown centered in 4:3.
+  level as you explore, with the level name and the party's position and
+  facing. Before that the game is shown centered. Two styles:
+  - **Atlas** (default): drawn like the Magic Atlas page, on a flat yellow
+    parchment card, with its colored place markers, doors, niches and levers,
+    a "Near:" line naming the closest landmark, and the atlas legend.
+  - **Classic**: a simpler map of explored blocks, walls and doors.
+- **Side map option.** "Side map is Atlas / Classic / Off" in the in-game Game
+  Controls menu (click to cycle); with it off the game is shown centered in 4:3.
 - **Expandable inventory.** A new arrow button left of the inventory bar opens
   three more rows of slots above the bar (and closes them again). In 4:3 the
   rows are as wide as the bar; with the sidebar visible they are three even
@@ -76,7 +80,9 @@ a disc image) run:
     powershell -ExecutionPolicy Bypass -File lol-widescreen/setup-gog.ps1
 
 This extracts the files into `lol-widescreen/gamedata` (git-ignored). The
-sidebar background is read from the game's own `PLAYFLD.CPS` at runtime.
+sidebar background is read from the game's own `PLAYFLD.CPS` at runtime, and
+the Atlas style uses the atlas' own `PARCH.CPS`, `AUTOBUT.SHP`, `FONT6PN.FNT`
+and `LEVELn.XXX` legend files.
 
 ## Building (Windows)
 
@@ -110,7 +116,7 @@ plain engine/backend code.
 - `engines/kyra/engine/invpanel_lol.cpp` (new): expandable inventory, drawn
   as an overlay so the game's own screen is not changed.
 - `engines/kyra/gui/gui_lol.cpp`, `resource/staticres_lol.cpp`: "Side map"
-  entry in Game Controls.
+  entry in Game Controls (Atlas / Classic / Off).
 - `engines/kyra/gui/gui_lol.*`: autosave entry in the Load menu.
 - `backends/graphics/windowed.h`, `opengl/opengl-graphics.cpp`: aspect ratio
   correction for 200-line modes wider than 320 pixels.

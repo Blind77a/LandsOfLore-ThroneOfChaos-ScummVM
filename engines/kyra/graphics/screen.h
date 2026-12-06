@@ -659,7 +659,8 @@ public:
 	void setSidebarVisible(bool visible);
 	bool isSidebarVisible() const { return _sidebarVisible; }
 	int getGameOffsetX() const { return _gameOffsX; }
-	bool loadBitmapToBuffer(const char *filename, uint8 *dst, uint32 dstSize);
+	// palOut, if given, receives the 768 byte 6-bit VGA palette (left untouched if the file has none).
+	bool loadBitmapToBuffer(const char *filename, uint8 *dst, uint32 dstSize, uint8 *palOut = nullptr);
 	uint8 *getSidebarBuffer() { return _sidebarBuf; }
 	void markSidebarDirty() { _sidebarDirty = true; }
 	// Draws ASCII text with one of the loaded fonts into an arbitrary 8-bit buffer.

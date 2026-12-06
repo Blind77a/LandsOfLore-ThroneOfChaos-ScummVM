@@ -168,7 +168,7 @@ void Screen::setSidebarVisible(bool visible) {
 	_sidebarDirty = true;
 }
 
-bool Screen::loadBitmapToBuffer(const char *filename, uint8 *dst, uint32 dstSize) {
+bool Screen::loadBitmapToBuffer(const char *filename, uint8 *dst, uint32 dstSize, uint8 *palOut) {
 	uint32 fileSize = 0;
 	uint8 *srcData = _vm->resource()->fileData(filename, &fileSize);
 	if (!srcData)
@@ -190,6 +190,8 @@ bool Screen::loadBitmapToBuffer(const char *filename, uint8 *dst, uint32 dstSize
 
 	if (res)
 		memcpy(dst, tmp, dstSize);
+	if (res && palOut && palSize >= 768)
+		memcpy(palOut, srcData + 10, 768);
 	delete[] tmp;
 	delete[] srcData;
 	return res;

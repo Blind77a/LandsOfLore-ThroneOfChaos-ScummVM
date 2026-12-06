@@ -539,7 +539,7 @@ void GUI_LoL::initStaticData() {
 		GUI_LOL_MENU_ITEM(_gameOptions.item[row], 0xFFF4, 120, titleSkip + row * buttonStep, 80, buttonHeight, 0x42D5, 0); row++;
 		GUI_LOL_MENU_ITEM(_gameOptions.item[row], 0xFFF3, 120, titleSkip + row * buttonStep, 80, buttonHeight, 0x42D2, 0); row++;
 	}
-	// Widescreen mod: show or hide the automap sidebar.
+	// Widescreen mod: automap sidebar style (Atlas / Classic) or off.
 	if (_screen->getSidebarWidth()) {
 		GUI_LOL_MENU_ITEM(_gameOptions.item[row], 0xFFF2, 120, titleSkip + row * buttonStep, 80, buttonHeight, 0x8000, 0);
 		_gameOptions.item[row].labelString = "Side map is";

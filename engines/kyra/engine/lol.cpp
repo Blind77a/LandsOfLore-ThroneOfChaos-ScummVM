@@ -211,6 +211,15 @@ LoLEngine::LoLEngine(OSystem *system, const GameFlags &flags) : KyraRpgEngine(sy
 	_sidebarTmp = nullptr;
 	_sidebarBg = nullptr;
 	_sidebarMapEnabled = true;
+	_sidebarAtlasStyle = true;
+	memset(_sidebarCandidates, 0, sizeof(_sidebarCandidates));
+	_sidebarAtlasState = 0;
+	_sidebarParch = _sidebarAtlasShp = _sidebarScratch = _sidebarLegend = nullptr;
+	memset(_sidebarParchRemap, 0, sizeof(_sidebarParchRemap));
+	memset(_sidebarAtlasOverlay, 0, sizeof(_sidebarAtlasOverlay));
+	memset(_sidebarAtlasShapes, 0, sizeof(_sidebarAtlasShapes));
+	_sidebarLegendCount = 0;
+	_sidebarLegendLevel = -1;
 	_invPanelOpen = _invPanelButtonShown = _invPanelShown = _invPanelWide = _invPanelGfxLoaded = false;
 	_invPanelSig = 0;
 	_invPanelCanvasW = 0;
@@ -253,6 +262,10 @@ LoLEngine::~LoLEngine() {
 
 	delete[] _sidebarTmp;
 	delete[] _sidebarBg;
+	delete[] _sidebarParch;
+	delete[] _sidebarAtlasShp;
+	delete[] _sidebarScratch;
+	delete[] _sidebarLegend;
 	delete[] _invPanelCanvas;
 	delete[] _invPanelScratch;
 	delete[] _invPanelButtons;
@@ -1017,6 +1030,7 @@ void LoLEngine::writeSettings() {
 	ConfMan.setBool("smooth_scrolling", _smoothScrollingEnabled);
 	ConfMan.setBool("auto_savenames", _autoSaveNamesEnabled);
 	ConfMan.setBool("lol_sidebar_map", _sidebarMapEnabled);
+	ConfMan.set("lol_sidebar_style", _sidebarAtlasStyle ? "atlas" : "classic");
 
 	static const Common::Language extraLanguages[] = { Common::EN_ANY, Common::JA_JPN, Common::ES_ESP, Common::ZH_TWN };
 
@@ -1054,6 +1068,7 @@ void LoLEngine::readSettings() {
 	_floatingCursorsEnabled = ConfMan.getBool("floating_cursors");
 	_autoSaveNamesEnabled = ConfMan.getBool("auto_savenames");
 	_sidebarMapEnabled = !ConfMan.hasKey("lol_sidebar_map") || ConfMan.getBool("lol_sidebar_map");
+	_sidebarAtlasStyle = !ConfMan.hasKey("lol_sidebar_style") || ConfMan.get("lol_sidebar_style") != "classic";
 
 	KyraEngine_v1::readSettings();
 }

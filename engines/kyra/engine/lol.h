@@ -1305,6 +1305,19 @@ private:
 	void sidebarFill(uint8 *buf, int pitch, int x, int y, int w, int h, uint8 col);
 	bool sidebarWallSolid(uint8 wall) const;
 	bool sidebarWallFeature(uint8 wall) const;
+	void sidebarLangString(uint16 id, char *dst, uint dstSize);
+	uint8 sidebarNearestColor(int r, int g, int b, bool keepHue = false) const;
+	void sidebarBuildParchRemap(const uint8 *pal);
+	void sidebarDrawHeader(uint8 *buf, int w);
+	// Atlas style: the Magic Atlas' own look, on a parchment card.
+	bool sidebarLoadAtlasGfx();
+	void sidebarLoadLegend();
+	uint8 sidebarParchAt(int x, int y) const;
+	void sidebarParchFill(int x, int y, int w, int h);
+	void sidebarAtlasOverlay(int x, int y, int w, int h);
+	void sidebarAtlasWall(uint16 block, uint8 wall, int x, int y, int direction);
+	void sidebarAtlasShape(uint8 wall, int x, int y, int direction, bool *usedSymbols);
+	void sidebarDrawAtlas(uint8 *buf, int w);
 
 	bool _sidebarActive;	// party is in the game world
 	bool _sidebarFrozen;	// full-screen automap is open (level data may be swapped)
@@ -1314,6 +1327,18 @@ private:
 	uint8 *_sidebarTmp;
 	uint8 *_sidebarBg;
 	bool _sidebarMapEnabled;	// Game Controls option "Side map"
+	bool _sidebarAtlasStyle;	// ... set to "Atlas" (else "Classic")
+	bool _sidebarCandidates[256];	// palette entries the interface uses
+	int _sidebarAtlasState;		// 0 not loaded, 1 loaded, -1 failed
+	uint8 *_sidebarParch;		// PARCH.CPS, 320x200, its own palette
+	uint8 _sidebarParchRemap[256];	// PARCH.CPS palette -> game palette
+	uint8 _sidebarAtlasOverlay[256];	// darkening, as the atlas' _mapOverlay
+	uint8 *_sidebarAtlasShp;	// AUTOBUT.SHP
+	const uint8 *_sidebarAtlasShapes[109];
+	uint8 *_sidebarScratch;		// 320x200, parchment palette
+	uint8 *_sidebarLegend;		// LEVELn.XXX of the current level
+	int _sidebarLegendCount;
+	int _sidebarLegendLevel;
 
 	// expandable inventory (invpanel_lol.cpp)
 public:

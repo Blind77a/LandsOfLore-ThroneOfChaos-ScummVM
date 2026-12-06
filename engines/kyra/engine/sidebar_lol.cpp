@@ -26,6 +26,7 @@
 
 #include "kyra/engine/lol.h"
 #include "kyra/graphics/screen_lol.h"
+#include "kyra/resource/resource.h"
 
 #include "common/config-manager.h"
 
@@ -56,6 +57,7 @@ enum {
 	kColFeature,
 	kColParty,
 	kColHighlight,
+	kColYellow,
 	kColCount
 };
 
@@ -66,7 +68,8 @@ const uint8 kWantedColors[kColCount][3] = {
 	{  52,  34,  20 },	// wall
 	{ 210, 120,  40 },	// door / wall feature
 	{ 230,  40,  30 },	// party marker
-	{ 176, 150, 120 }	// carved line highlight
+	{ 176, 150, 120 },	// carved line highlight
+	{ 227, 202,  56 }	// "near" landmark text
 };
 
 // Sidebar background, built from pieces of the plain stone area under the
@@ -91,6 +94,31 @@ const char *const kPartyArrow[4][kCellH] = {
 	{ "..XX..", "..XX..", "XXXXXX", ".XXXX.", "..XX.." },
 	{ "..X...", ".XX...", "XXXXXX", ".XX...", "..X..." }
 };
+
+// Atlas style. The map is drawn as the Magic Atlas draws it (drawMapPage):
+// 7x6 cells on PARCH.CPS with the AUTOBUT.SHP symbols, in the parchment's
+// palette, then mapped to the interface colors of the game palette.
+const int kAtlasCellW = 7;
+const int kAtlasCellH = 6;
+const int kAtlasOrgX = 5;	// block (0, 0) in the 320x200 scratch page
+const int kAtlasOrgY = 4;
+const int kAtlasCardTop = 20;	// card frame row
+const int kLegendStep = 8;	// as the atlas legend
+const int kLegendTextX = 17;
+const int kLegendMinCardH = 56;
+// Plain parchment in PARCH.CPS (no burnt edges, legend or buttons), mirrored
+// to cover the whole scratch page.
+const int kParchX = 20;
+const int kParchY = 15;
+const int kParchW = 200;
+const int kParchH = 170;
+
+int mirrorCoord(int v, int n) {
+	v %= 2 * n;
+	if (v < 0)
+		v += 2 * n;
+	return v < n ? v : 2 * n - 1 - v;
+}
 
 } // End of anonymous namespace
 
@@ -124,25 +152,52 @@ void LoLEngine::sidebarPickColors(const uint8 *uiImage) {
 			candidate[kMessageColors[i]] = true;
 	}
 
-	for (int c = 0; c < kColCount; ++c) {
-		int best = 0;
-		int bestDist = 0x7FFFFFFF;
-		for (int i = 0; i < numColors; ++i) {
-			if (!candidate[i])
-				continue;
-			// Palette entries are 6-bit VGA values.
-			int r = (pal[i * 3 + 0] * 255) / 63 - kWantedColors[c][0];
-			int g = (pal[i * 3 + 1] * 255) / 63 - kWantedColors[c][1];
-			int b = (pal[i * 3 + 2] * 255) / 63 - kWantedColors[c][2];
-			int d = 3 * r * r + 4 * g * g + 2 * b * b;
-			if (d < bestDist) {
-				bestDist = d;
-				best = i;
-			}
-		}
-		_sidebarColors[c] = best;
-	}
+	for (int i = 0; i < 256; ++i)
+		_sidebarCandidates[i] = candidate[i] && i < numColors;
+
+	for (int c = 0; c < kColCount; ++c)
+		_sidebarColors[c] = sidebarNearestColor(kWantedColors[c][0], kWantedColors[c][1], kWantedColors[c][2]);
 	_sidebarColorsPicked = true;
+}
+
+uint8 LoLEngine::sidebarNearestColor(int r, int g, int b, bool keepHue) const {
+	const Palette &pal = _screen->getPalette(0);
+	const int numColors = MIN(pal.getNumColors(), 256);
+	int best = 0;
+	int bestDist = 0x7FFFFFFF;
+	for (int i = 0; i < numColors; ++i) {
+		if (!_sidebarCandidates[i])
+			continue;
+		// Palette entries are 6-bit VGA values.
+		const int dr = (pal[i * 3 + 0] * 255) / 63 - r;
+		const int dg = (pal[i * 3 + 1] * 255) / 63 - g;
+		const int db = (pal[i * 3 + 2] * 255) / 63 - b;
+		int d = 3 * dr * dr + 4 * dg * dg + 2 * db * db;
+		if (keepHue) {
+			// Weigh the hue (red-green, green-blue) more than the brightness.
+			const int h1 = dr - dg, h2 = dg - db;
+			d = (dr + dg + db) * (dr + dg + db) / 3 + 4 * (h1 * h1 + h2 * h2);
+		}
+		if (d < bestDist) {
+			bestDist = d;
+			best = i;
+		}
+	}
+	return best;
+}
+
+void LoLEngine::sidebarLangString(uint16 id, char *dst, uint dstSize) {
+	// getLangString() decodes into a small ring of shared buffers that
+	// dialogue buttons and texts keep pointing to (e.g. the Yes/No labels
+	// of a shop prompt). The sidebar redraws at any time, so copy the string
+	// out and give the slot and the ring position back untouched.
+	const int slot = _lastUsedStringBuffer;
+	char saved[sizeof(_stringBuffer[0])];
+	memcpy(saved, _stringBuffer[slot], sizeof(saved));
+	const char *src = getLangString(id);
+	Common::strlcpy(dst, src ? src : "", dstSize);
+	memcpy(_stringBuffer[slot], saved, sizeof(saved));
+	_lastUsedStringBuffer = slot;
 }
 
 void LoLEngine::sidebarFill(uint8 *buf, int pitch, int x, int y, int w, int h, uint8 col) {
@@ -152,7 +207,7 @@ void LoLEngine::sidebarFill(uint8 *buf, int pitch, int x, int y, int w, int h, u
 	}
 }
 
-void LoLEngine::sidebarDrawMap(uint8 *buf, int w) {
+void LoLEngine::sidebarDrawHeader(uint8 *buf, int w) {
 	const uint8 *col = _sidebarColors;
 	const int h = Screen::SCREEN_H;
 
@@ -166,18 +221,8 @@ void LoLEngine::sidebarDrawMap(uint8 *buf, int w) {
 
 	// Level name, as on the automap page.
 	if (_autoMapStrings && _flags.lang != Common::Language::ZH_TWN && _flags.lang != Common::JA_JPN) {
-		// getLangString() decodes into a small ring of shared buffers that
-		// dialogue buttons and texts keep pointing to (e.g. the Yes/No labels
-		// of a shop prompt). The sidebar redraws at any time, so copy the name
-		// out and give the slot and the ring position back untouched.
-		const int slot = _lastUsedStringBuffer;
-		char saved[sizeof(_stringBuffer[0])];
-		memcpy(saved, _stringBuffer[slot], sizeof(saved));
 		char name[sizeof(_stringBuffer[0])];
-		const char *src = getLangString(_autoMapStrings[_currentLevel]);
-		Common::strlcpy(name, src ? src : "", sizeof(name));
-		memcpy(_stringBuffer[slot], saved, sizeof(saved));
-		_lastUsedStringBuffer = slot;
+		sidebarLangString(_autoMapStrings[_currentLevel], name, sizeof(name));
 		Screen::FontId fid = Screen::FID_9_FNT;
 		int tw = _screen->getTextWidthForFont(name, fid);
 		if (tw > w - 6) {
@@ -188,6 +233,13 @@ void LoLEngine::sidebarDrawMap(uint8 *buf, int w) {
 		_screen->drawTextToBuffer(name, fid, buf, w, h, tx + 1, 5, col[kColWall]);
 		_screen->drawTextToBuffer(name, fid, buf, w, h, tx, 4, col[kColFloor]);
 	}
+}
+
+void LoLEngine::sidebarDrawMap(uint8 *buf, int w) {
+	const uint8 *col = _sidebarColors;
+	const int h = Screen::SCREEN_H;
+
+	sidebarDrawHeader(buf, w);
 
 	// Nothing to show until the party owns the Magic Atlas (same rule the
 	// original uses before it records explored blocks).
@@ -288,6 +340,371 @@ void LoLEngine::sidebarDrawMap(uint8 *buf, int w) {
 	}
 }
 
+bool LoLEngine::sidebarLoadAtlasGfx() {
+	if (_sidebarAtlasState)
+		return _sidebarAtlasState > 0;
+	// The interface colors must be known first (see sidebarBuildBackground).
+	if (!_sidebarBg)
+		return false;
+	_sidebarAtlasState = -1;
+
+	uint8 pal[768];
+	_sidebarParch = new uint8[Screen::SCREEN_PAGE_SIZE];
+	if (!_screen->loadBitmapToBuffer("PARCH.CPS", _sidebarParch, Screen::SCREEN_PAGE_SIZE, pal))
+		return false;
+	// AUTOBUT.SHP is loaded as a bitmap page holding the shape table.
+	_sidebarAtlasShp = new uint8[Screen::SCREEN_PAGE_SIZE];
+	if (!_screen->loadBitmapToBuffer("AUTOBUT.SHP", _sidebarAtlasShp, Screen::SCREEN_PAGE_SIZE))
+		return false;
+	for (int i = 0; i < ARRAYSIZE(_sidebarAtlasShapes); ++i)
+		_sidebarAtlasShapes[i] = _screen->getPtrToShape((const uint8 *)_sidebarAtlasShp, i + 11);
+
+	// The atlas' darkening table, computed the same way as _mapOverlay.
+	Palette parchPal(256);
+	parchPal.copy(pal, 0, 256);
+	_screen->generateGrayOverlay(parchPal, _sidebarAtlasOverlay, 52, 0, 0, 0, 256, false);
+	sidebarBuildParchRemap(pal);
+
+	// The atlas legend font. The game uses FONT6P.FNT for its 6 pixel font,
+	// so the narrower atlas font gets a slot LoL does not use.
+	_screen->loadFont(Screen::FID_CRED6_FNT, "FONT6PN.FNT");
+
+	_sidebarScratch = new uint8[Screen::SCREEN_PAGE_SIZE];
+	_sidebarAtlasState = 1;
+	return true;
+}
+
+// The interface palette has no parchment yellow and dithering looks noisy, so
+// the map is drawn in flat colors: paper, explored floor and wall lines each
+// become one solid interface color (flat yellow paper, without the texture's
+// creases). Other colors (the place markers) use the nearest interface color
+// with the same hue.
+void LoLEngine::sidebarBuildParchRemap(const uint8 *pal) {
+	int c8[256][3];
+	for (int i = 0; i < 256; ++i) {
+		for (int k = 0; k < 3; ++k)
+			c8[i][k] = (pal[i * 3 + k] * 255) / 63;
+	}
+
+	// Average paper, explored floor (paper under the overlay) and floor edge
+	// (overlay applied twice, the atlas' wall lines).
+	const int kTones = 3;
+	int mean[kTones][3] = { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } };
+	for (int y = 0; y < kParchH; y += 2) {
+		for (int x = 0; x < kParchW; x += 2) {
+			const uint8 c = _sidebarParch[(kParchY + y) * Screen::SCREEN_W + kParchX + x];
+			for (int k = 0; k < 3; ++k) {
+				mean[0][k] += c8[c][k];
+				mean[1][k] += c8[_sidebarAtlasOverlay[c]][k];
+				mean[2][k] += c8[_sidebarAtlasOverlay[_sidebarAtlasOverlay[c]]][k];
+			}
+		}
+	}
+	for (int m = 0; m < kTones; ++m) {
+		for (int k = 0; k < 3; ++k)
+			mean[m][k] /= (kParchH / 2) * (kParchW / 2);
+	}
+
+	// The paper gets a light yellow; the darker tones the closest match.
+	static const int kPaper[3] = { 224, 184, 96 };
+	uint8 tone[kTones];
+	tone[0] = sidebarNearestColor(kPaper[0], kPaper[1], kPaper[2]);
+	for (int m = 1; m < kTones; ++m)
+		tone[m] = sidebarNearestColor(mean[m][0], mean[m][1], mean[m][2], true);
+
+	for (int i = 0; i < 256; ++i) {
+		int dist[kTones] = { 0, 0, 0 };
+		for (int k = 0; k < 3; ++k) {
+			for (int t = 0; t < kTones; ++t)
+				dist[t] += (c8[i][k] - mean[t][k]) * (c8[i][k] - mean[t][k]);
+		}
+		int m = 0;
+		for (int t = 1; t < kTones; ++t) {
+			if (dist[t] < dist[m])
+				m = t;
+		}
+		_sidebarParchRemap[i] = (dist[m] < 24 * 24) ? tone[m] : sidebarNearestColor(c8[i][0], c8[i][1], c8[i][2], true);
+	}
+}
+
+void LoLEngine::sidebarLoadLegend() {
+	if (_sidebarLegendLevel == _currentLevel)
+		return;
+	delete[] _sidebarLegend;
+	_sidebarLegend = nullptr;
+	_sidebarLegendCount = 0;
+	_sidebarLegendLevel = _currentLevel;
+
+	Common::String file = Common::String::format("level%d.xxx", _currentLevel);
+	if (!_res->exists(file.c_str()))
+		return;
+	uint32 size = 0;
+	_sidebarLegend = _res->fileData(file.c_str(), &size);
+	if (_sidebarLegend)
+		_sidebarLegendCount = MIN<uint32>(size / 12, 32);
+}
+
+uint8 LoLEngine::sidebarParchAt(int x, int y) const {
+	return _sidebarParch[(kParchY + mirrorCoord(y, kParchH)) * Screen::SCREEN_W + kParchX + mirrorCoord(x, kParchW)];
+}
+
+void LoLEngine::sidebarParchFill(int x, int y, int w, int h) {
+	for (int yy = MAX(y, 0); yy < MIN(y + h, (int)Screen::SCREEN_H); ++yy) {
+		for (int xx = MAX(x, 0); xx < MIN(x + w, (int)Screen::SCREEN_W); ++xx)
+			_sidebarScratch[yy * Screen::SCREEN_W + xx] = sidebarParchAt(xx, yy);
+	}
+}
+
+void LoLEngine::sidebarAtlasOverlay(int x, int y, int w, int h) {
+	for (int yy = MAX(y, 0); yy < MIN(y + h, (int)Screen::SCREEN_H); ++yy) {
+		uint8 *p = _sidebarScratch + yy * Screen::SCREEN_W;
+		for (int xx = MAX(x, 0); xx < MIN(x + w, (int)Screen::SCREEN_W); ++xx)
+			p[xx] = _sidebarAtlasOverlay[p[xx]];
+	}
+}
+
+// As drawMapBlockWall().
+void LoLEngine::sidebarAtlasWall(uint16 block, uint8 wall, int x, int y, int direction) {
+	if (((1 << direction) & _levelBlockProperties[block].flags) || ((_wllAutomapData[wall] & 0x1F) != 13))
+		return;
+	sidebarAtlasOverlay(x + _mapCoords[0][direction], y + _mapCoords[1][direction], _mapCoords[2][direction], _mapCoords[3][direction]);
+	sidebarAtlasOverlay(x + _mapCoords[4][direction], y + _mapCoords[5][direction], _mapCoords[8][direction], _mapCoords[9][direction]);
+	sidebarAtlasOverlay(x + _mapCoords[6][direction], y + _mapCoords[7][direction], _mapCoords[8][direction], _mapCoords[9][direction]);
+}
+
+// As drawMapShape(), noting which legend symbols are on the map instead of
+// touching _defaultLegendData.
+void LoLEngine::sidebarAtlasShape(uint8 wall, int x, int y, int direction, bool *usedSymbols) {
+	const int l = _wllAutomapData[wall] & 0x1F;
+	if (l == 0x1F)
+		return;
+	_screen->drawShapeToBuffer(_sidebarScratch, _sidebarAtlasShapes[(l << 2) + direction], x + _mapCoords[10][direction] - 2, y + _mapCoords[11][direction] - 2, 0);
+	for (int i = 0; i < 11; ++i) {
+		if (_defaultLegendData[i].shapeIndex == (l & 0x7F)) {
+			usedSymbols[i] = true;
+			break;
+		}
+	}
+}
+
+void LoLEngine::sidebarDrawAtlas(uint8 *buf, int w) {
+	const uint8 *col = _sidebarColors;
+	const int h = Screen::SCREEN_H;
+	const int sw = Screen::SCREEN_W;
+	uint8 *s = _sidebarScratch;
+
+	sidebarDrawHeader(buf, w);
+	sidebarLoadLegend();
+
+	// LEVELn.XXX entries: marker x, y, shape, block x, y, string.
+	const uint8 *lg = _sidebarLegend;
+	auto field = [lg](int entry, int f) { return READ_LE_UINT16(lg + entry * 12 + f * 2); };
+
+	bool explored[1024];
+	for (int i = 0; i < 1024; ++i)
+		explored[i] = (_levelBlockProperties[i].flags & 7) == 7;
+
+	// Place legend entries whose block is explored. The atlas also shows the
+	// marker's own block (it sets its flags; here it is only drawn).
+	struct LegendLine {
+		uint16 stringId;
+		uint16 shape;	// place marker, or 0xFFFF
+		int symbol;	// _defaultLegendData index, or -1
+		int x, y;	// marker block
+	};
+	LegendLine lines[32 + 11];
+	int numLines = 0;
+	for (int i = 0; i < _sidebarLegendCount; ++i) {
+		if (field(i, 3) == 0xFFFF)
+			break;
+		const uint16 cbl = field(i, 3) + (field(i, 4) << 5);
+		if (cbl >= 1024 || !explored[cbl] || field(i, 5) == 0xFFFF)
+			continue;
+		LegendLine &ln = lines[numLines++];
+		ln.stringId = field(i, 5);
+		ln.shape = field(i, 2);
+		ln.symbol = -1;
+		ln.x = field(i, 0);
+		ln.y = field(i, 1);
+		if (ln.shape != 0xFFFF && ln.x < 32 && ln.y < 32)
+			explored[(ln.y << 5) + ln.x] = true;
+	}
+
+	// The map, on a whole scratch page.
+	sidebarParchFill(0, 0, sw, h);
+	bool usedSymbols[11];
+	memset(usedSymbols, 0, sizeof(usedSymbols));
+	const int partyX = _currentBlock & 0x1F;
+	const int partyY = _currentBlock >> 5;
+	int minX = partyX, maxX = partyX, minY = partyY, maxY = partyY;
+
+	for (int bl = 0; bl < 1024; ++bl) {
+		const uint8 *wl = _levelBlockProperties[bl].walls;
+		if (!explored[bl] || sidebarWallSolid(wl[0]) || sidebarWallSolid(wl[1]) || sidebarWallSolid(wl[2]) || sidebarWallSolid(wl[3]))
+			continue;
+
+		const int bx = bl & 0x1F;
+		const int by = bl >> 5;
+		minX = MIN(minX, bx);
+		maxX = MAX(maxX, bx);
+		minY = MIN(minY, by);
+		maxY = MAX(maxY, by);
+
+		const uint16 b0 = calcNewBlockPosition(bl, 0);
+		const uint16 b2 = calcNewBlockPosition(bl, 2);
+		const uint16 b1 = calcNewBlockPosition(bl, 1);
+		const uint16 b3 = calcNewBlockPosition(bl, 3);
+		const uint8 w02 = _levelBlockProperties[b0].walls[2];
+		const uint8 w20 = _levelBlockProperties[b2].walls[0];
+		const uint8 w13 = _levelBlockProperties[b1].walls[3];
+		const uint8 w31 = _levelBlockProperties[b3].walls[1];
+		const int sx = kAtlasOrgX + bx * kAtlasCellW;
+		const int sy = kAtlasOrgY + by * kAtlasCellH;
+
+		sidebarAtlasOverlay(sx, sy, 7, 6);
+
+		sidebarAtlasWall(b3, w31, sx, sy, 3);
+		sidebarAtlasShape(w31, sx, sy, 3, usedSymbols);
+		if (sidebarWallSolid(w31))
+			sidebarAtlasOverlay(sx, sy, 1, 6);
+
+		sidebarAtlasWall(b1, w13, sx, sy, 1);
+		sidebarAtlasShape(w13, sx, sy, 1, usedSymbols);
+		if (sidebarWallSolid(w13))
+			sidebarAtlasOverlay(sx + 6, sy, 1, 6);
+
+		sidebarAtlasWall(b0, w02, sx, sy, 0);
+		sidebarAtlasShape(w02, sx, sy, 0, usedSymbols);
+		if (sidebarWallSolid(w02))
+			sidebarAtlasOverlay(sx, sy, 7, 1);
+
+		sidebarAtlasWall(b2, w20, sx, sy, 2);
+		sidebarAtlasShape(w20, sx, sy, 2, usedSymbols);
+		if (sidebarWallSolid(w20))
+			sidebarAtlasOverlay(sx, sy + 5, 7, 1);
+	}
+
+	for (int i = 0; i < numLines; ++i) {
+		if (lines[i].shape != 0xFFFF)
+			_screen->drawShapeToBuffer(s, _sidebarAtlasShapes[lines[i].shape << 2], kAtlasOrgX + lines[i].x * kAtlasCellW - 3, kAtlasOrgY + lines[i].y * kAtlasCellH - 3, 0);
+	}
+
+	for (int i = 0; i < 11; ++i) {
+		if (!usedSymbols[i])
+			continue;
+		LegendLine &ln = lines[numLines++];
+		ln.stringId = _defaultLegendData[i].stringId;
+		ln.shape = 0xFFFF;
+		ln.symbol = i;
+		ln.x = ln.y = 0;
+	}
+
+	// Layout, from the bottom: legend, separator, "near" line, map card.
+	const int maxLines = (h - 3 - 5 - 9 - 4 - (kAtlasCardTop + 1) - kLegendMinCardH) / kLegendStep;
+	numLines = MIN(numLines, maxLines);
+	const int legendTop = h - 3 - numLines * kLegendStep;
+	const int sepY = legendTop - 5;
+	const int nearY = sepY - 9;
+	const int cardX = 5, cardY = kAtlasCardTop + 1;
+	const int cardW = w - 9;
+	const int cardH = nearY - 4 - cardY;
+
+	// Window into the map: the explored area, or around the party if it is larger.
+	const int px0 = kAtlasOrgX + minX * kAtlasCellW - 4, px1 = kAtlasOrgX + (maxX + 1) * kAtlasCellW + 4;
+	const int py0 = kAtlasOrgY + minY * kAtlasCellH - 4, py1 = kAtlasOrgY + (maxY + 1) * kAtlasCellH + 4;
+	const int pcx = kAtlasOrgX + partyX * kAtlasCellW + kAtlasCellW / 2;
+	const int pcy = kAtlasOrgY + partyY * kAtlasCellH + kAtlasCellH / 2;
+	int cropX = (px1 - px0 <= cardW) ? (px0 + px1 - cardW) / 2 : CLIP(pcx - cardW / 2, px0, px1 - cardW);
+	int cropY = (py1 - py0 <= cardH) ? (py0 + py1 - cardH) / 2 : CLIP(pcy - cardH / 2, py0, py1 - cardH);
+	cropX = CLIP(cropX, 0, sw - cardW);
+	cropY = CLIP(cropY, 0, h - cardH);
+
+	for (int y = 0; y < cardH; ++y) {
+		const uint8 *src = s + (cropY + y) * sw + cropX;
+		uint8 *dst = buf + (cardY + y) * w + cardX;
+		for (int x = 0; x < cardW; ++x)
+			dst[x] = _sidebarParchRemap[src[x]];
+	}
+	sidebarFill(buf, w, cardX - 1, cardY - 1, cardW + 2, 1, col[kColWall]);
+	sidebarFill(buf, w, cardX - 1, cardY + cardH, cardW + 2, 1, col[kColWall]);
+	sidebarFill(buf, w, cardX - 1, cardY, 1, cardH, col[kColWall]);
+	sidebarFill(buf, w, cardX + cardW, cardY, 1, cardH, col[kColWall]);
+
+	// Party: the atlas cursor shape, in a solid color (the atlas cycles it).
+	memset(s, 0, sw * 20);
+	_screen->drawShapeToBuffer(s, _sidebarAtlasShapes[48 + (_currentDirection & 3)], 2, 2, 0);
+	const int curX = kAtlasOrgX + partyX * kAtlasCellW - 3 - cropX + cardX - 2;
+	const int curY = kAtlasOrgY + partyY * kAtlasCellH - 2 - cropY + cardY - 2;
+	for (int y = 0; y < 20; ++y) {
+		for (int x = 0; x < 20; ++x) {
+			const int dx = curX + x, dy = curY + y;
+			if (s[y * sw + x] && dx >= cardX && dx < cardX + cardW && dy >= cardY && dy < cardY + cardH)
+				buf[dy * w + dx] = col[kColBackground];
+		}
+	}
+
+	const Screen::FontId font = _screen->getTextWidthForFont("A", Screen::FID_CRED6_FNT) ? Screen::FID_CRED6_FNT : Screen::FID_6_FNT;
+	const int maxTextW = w - kLegendTextX - 2;
+	char str[sizeof(_stringBuffer[0])];
+
+	// The closest place marker within three blocks.
+	int nearest = -1, nearestDist = 4;
+	for (int i = 0; i < numLines; ++i) {
+		if (lines[i].shape == 0xFFFF)
+			continue;
+		const int d = MAX(ABS(lines[i].x - partyX), ABS(lines[i].y - partyY));
+		if (d < nearestDist) {
+			nearestDist = d;
+			nearest = i;
+		}
+	}
+	if (nearest >= 0) {
+		char name[sizeof(_stringBuffer[0])];
+		sidebarLangString(lines[nearest].stringId, name, sizeof(name));
+		Common::sprintf_s(str, "NEAR: %s", name);
+		if (_screen->getTextWidthForFont(str, font) > w - 6)
+			Common::strlcpy(str, name, sizeof(str));
+		const int tx = 2 + MAX(0, (w - 2 - _screen->getTextWidthForFont(str, font)) / 2);
+		_screen->drawTextToBuffer(str, font, buf, w, h, tx + 1, nearY + 1, col[kColWall]);
+		_screen->drawTextToBuffer(str, font, buf, w, h, tx, nearY, col[kColYellow]);
+	}
+
+	if (numLines) {
+		sidebarFill(buf, w, 8, sepY, w - 15, 1, col[kColWall]);
+		sidebarFill(buf, w, 8, sepY + 1, w - 15, 1, col[kColHighlight]);
+	}
+
+	// Legend: symbols drawn as the atlas draws them, relative to the text
+	// position, on a parchment patch of the scratch page; only the pixels
+	// that differ from the parchment are copied.
+	const int vx = 40, vy = 40;
+	for (int i = 0; i < numLines; ++i) {
+		const LegendLine &ln = lines[i];
+		const int ty = legendTop + i * kLegendStep;
+		sidebarParchFill(vx - 16, vy - 6, 16, 16);
+		if (ln.symbol >= 0) {
+			sidebarAtlasOverlay(vx - 9, vy - 1, 7, 6);
+			_screen->drawShapeToBuffer(s, _sidebarAtlasShapes[_defaultLegendData[ln.symbol].shapeIndex << 2], vx - 12, vy - 4 + _defaultLegendData[ln.symbol].y, 0);
+		} else if (ln.shape != 0xFFFF) {
+			_screen->drawShapeToBuffer(s, _sidebarAtlasShapes[ln.shape << 2], vx - 13, vy - 3, 0);
+		}
+		for (int y = vy - 6; y < vy + 10; ++y) {
+			for (int x = vx - 16; x < vx; ++x) {
+				const uint8 c = s[y * sw + x];
+				const int dx = kLegendTextX + x - vx, dy = ty + y - vy;
+				if (c != sidebarParchAt(x, y) && dx >= 2 && dx < w && dy >= sepY + 2 && dy < h)
+					buf[dy * w + dx] = _sidebarParchRemap[c];
+			}
+		}
+
+		sidebarLangString(ln.stringId, str, sizeof(str));
+		for (int len = strlen(str); len > 0 && _screen->getTextWidthForFont(str, font) > maxTextW; )
+			str[--len] = 0;
+		_screen->drawTextToBuffer(str, font, buf, w, h, kLegendTextX + 1, ty + 1, col[kColWall]);
+		_screen->drawTextToBuffer(str, font, buf, w, h, kLegendTextX, ty, col[kColFloor]);
+	}
+}
+
 void LoLEngine::updateSidebar() {
 	if (!_screen)
 		return;
@@ -315,7 +732,10 @@ void LoLEngine::updateSidebar() {
 	if (!_sidebarColorsPicked)
 		sidebarPickColors(nullptr);
 	memset(_sidebarTmp, _sidebarColors[kColBackground], w * Screen::SCREEN_H);
-	sidebarDrawMap(_sidebarTmp, w);
+	if (_sidebarAtlasStyle && sidebarLoadAtlasGfx())
+		sidebarDrawAtlas(_sidebarTmp, w);
+	else
+		sidebarDrawMap(_sidebarTmp, w);
 	invPanelPasteToSidebar(_sidebarTmp, w);
 
 	if (memcmp(_sidebarTmp, dst, w * Screen::SCREEN_H)) {

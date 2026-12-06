@@ -25,10 +25,16 @@ It also adds quality-of-life changes, starting with an expandable inventory.
 - **16:9 output** with the original pixel art untouched: the game still renders
   at 320x200; the output is 428x200, which is exactly 16:9 with aspect ratio
   correction.
-- **Live automap sidebar** once the party owns the Magic Atlas: the current
-  level's explored area, walls, doors and switches, and the party's position and
-  facing. It zooms in while the explored area is small and follows the party on
-  large levels.
+- **Live automap sidebar** once the party owns the Magic Atlas, in two styles:
+  - **Atlas** (default): the map drawn the way the Magic Atlas draws it, on a
+    flat yellow parchment card, with the colored place markers, doors, niches
+    and levers, a "Near:" line naming the closest landmark, and the atlas
+    legend (places plus niche, door and button/lever symbols).
+  - **Classic**: a simpler map of explored blocks, walls and doors that zooms
+    in while the explored area is small.
+
+  Both show the party's position and facing and follow the party on large
+  levels.
 - **Level name** shown at the top of the sidebar, in the game's own font.
 - **Stable map colors:** the map only uses palette entries of the game's
   interface, so dialogue and shop scenes no longer recolor it.
@@ -38,8 +44,8 @@ It also adds quality-of-life changes, starting with an expandable inventory.
 - **Expandable inventory:** a new button next to the inventory bar opens
   three more rows of slots above it; in 16:9 they reach into the sidebar and
   show all 48 slots at once.
-- **Side map option** in the in-game Game Controls menu to show or hide the
-  map sidebar.
+- **Side map option** in the in-game Game Controls menu: "Side map is"
+  Atlas, Classic or Off (click to cycle).
 - **WASD movement:** W/S move forward/back, A/D slide left/right, Q/E turn
   left/right (the arrow keys, Home/PgUp and the numpad still work; all are
   rebindable in ScummVM's keymap options).

@@ -2273,7 +2273,10 @@ int GUI_LoL::runMenu(Menu &menu) {
 
 			for (int i = 0; i < _currentMenu->numberOfItems; ++i) {
 				if (_currentMenu->item[i].itemId == 0xFFF2) {
-					Common::strlcpy(s, _vm->getLangString(_vm->_sidebarMapEnabled ? 0x4068 : 0x4069), 30);
+					if (!_vm->_sidebarMapEnabled)
+						Common::strlcpy(s, _vm->getLangString(0x4069), 30);
+					else
+						Common::strlcpy(s, _vm->_sidebarAtlasStyle ? "Atlas" : "Classic", 30);
 					_currentMenu->item[i].itemString = s;
 					s += (strlen(s) + 1);
 				}
@@ -2797,7 +2800,15 @@ int GUI_LoL::clickedOptionsMenu(Button *button) {
 		_vm->_configVoice ^= 3;
 		break;
 	case 0xFFF2:
-		_vm->_sidebarMapEnabled ^= true;
+		// Atlas -> Classic -> Off -> Atlas
+		if (!_vm->_sidebarMapEnabled) {
+			_vm->_sidebarMapEnabled = true;
+			_vm->_sidebarAtlasStyle = true;
+		} else if (_vm->_sidebarAtlasStyle) {
+			_vm->_sidebarAtlasStyle = false;
+		} else {
+			_vm->_sidebarMapEnabled = false;
+		}
 		break;
 	case 0x4072: {
 		Common::String filename;
