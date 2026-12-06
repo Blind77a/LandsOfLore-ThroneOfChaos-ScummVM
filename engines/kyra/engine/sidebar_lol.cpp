@@ -657,11 +657,15 @@ void LoLEngine::sidebarDrawAtlas(uint8 *buf, int w) {
 	int nearest = -1;
 	static const int kDirX[4] = { 0, 1, 0, -1 };
 	static const int kDirY[4] = { -1, 0, 1, 0 };
+	// Automap type 13 is what the atlas draws as a door. Entering a shop
+	// puts the party on the door block itself: then look where it faces.
+	bool inDoorway = false;
+	for (int i = 0; i < 4; ++i)
+		inDoorway |= (_wllAutomapData[_levelBlockProperties[_currentBlock].walls[i]] & 0x1F) == 13;
 	for (int n = 0; n < 4 && nearest < 0; ++n) {
 		const int d = (_currentDirection + n) & 3;
 		const uint16 nb = calcNewBlockPosition(_currentBlock, d);
-		// Automap type 13 is what the atlas draws as a door.
-		const bool door = (_wllAutomapData[_levelBlockProperties[nb].walls[d ^ 2]] & 0x1F) == 13 || (_wllAutomapData[_levelBlockProperties[_currentBlock].walls[d]] & 0x1F) == 13;
+		const bool door = (n == 0 && inDoorway) || (_wllAutomapData[_levelBlockProperties[nb].walls[d ^ 2]] & 0x1F) == 13 || (_wllAutomapData[_levelBlockProperties[_currentBlock].walls[d]] & 0x1F) == 13;
 		if (!door)
 			continue;
 		int best = 4;
