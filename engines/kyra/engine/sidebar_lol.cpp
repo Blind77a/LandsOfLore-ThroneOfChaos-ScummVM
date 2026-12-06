@@ -54,6 +54,7 @@ enum {
 	kColParty,
 	kColHighlight,
 	kColYellow,
+	kColWhite,
 	kColCount
 };
 
@@ -65,7 +66,8 @@ const uint8 kWantedColors[kColCount][3] = {
 	{ 210, 120,  40 },	// door / wall feature
 	{ 230,  40,  30 },	// party marker
 	{ 176, 150, 120 },	// carved line highlight
-	{ 227, 202,  56 }	// "near" landmark text
+	{ 227, 202,  56 },	// "near" landmark text
+	{ 255, 255, 255 }	// zoom button lens
 };
 
 // Sidebar background, built from pieces of the plain stone area under the
@@ -101,16 +103,16 @@ const int kParchY = 15;
 const int kParchW = 200;
 const int kParchH = 170;
 
-// Zoom button in the card's bottom right corner: a magnifying glass, with a
-// plus (zoom in) or a minus (back to the legend layout) in its lens.
+// Zoom button in the card's bottom right corner: a magnifying glass with a
+// white lens and a plus (zoom in) or a minus (back to the legend layout).
 const int kZoomBtnSize = 11;
 const char *const kZoomGlyph[9] = {
 	"..XXX....",
-	".X...X...",
-	"X..|..X..",
-	"X.---.X..",
-	"X..|..X..",
-	".X...XX..",
+	".XoooX...",
+	"Xoo|ooX..",
+	"Xo---oX..",
+	"Xoo|ooX..",
+	".XoooXX..",
 	"..XXX.XX.",
 	".......XX",
 	"........X"
@@ -547,13 +549,14 @@ void LoLEngine::sidebarDrawAtlas(uint8 *buf, int w) {
 
 	// Zoom button.
 	const int bx = cardX + cardW - kZoomBtnSize - 1, by = cardY + cardH - kZoomBtnSize - 1;
-	sidebarFill(buf, w, bx, by, kZoomBtnSize, kZoomBtnSize, col[kColWall]);
-	sidebarFill(buf, w, bx + 1, by + 1, kZoomBtnSize - 2, kZoomBtnSize - 2, col[kColHighlight]);
 	for (int y = 0; y < 9; ++y) {
 		for (int x = 0; x < 9; ++x) {
 			const char c = kZoomGlyph[y][x];
+			uint8 *p = &buf[(by + 1 + y) * w + bx + 1 + x];
 			if (c == 'X' || c == '-' || (c == '|' && !zoomed))
-				buf[(by + 1 + y) * w + bx + 1 + x] = col[kColWall];
+				*p = col[kColWall];
+			else if (c == 'o' || c == '|')
+				*p = col[kColWhite];
 		}
 	}
 	_sidebarZoomBtn = Common::Rect(bx, by, bx + kZoomBtnSize, by + kZoomBtnSize);

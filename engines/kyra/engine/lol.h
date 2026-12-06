@@ -1321,7 +1321,7 @@ private:
 	bool _sidebarFrozen;	// full-screen automap is open (level data may be swapped)
 	uint32 _sidebarNextUpdate;
 	bool _sidebarColorsPicked;
-	uint8 _sidebarColors[8];
+	uint8 _sidebarColors[16];
 	uint8 *_sidebarTmp;
 	uint8 *_sidebarBg;
 	bool _sidebarMapEnabled;	// Game Controls option "Side map"
