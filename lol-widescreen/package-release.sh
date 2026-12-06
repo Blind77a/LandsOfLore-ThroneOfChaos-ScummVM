@@ -72,7 +72,27 @@ rm -rf "$STAGE" "$BUILD/$NAME.zip"
 mkdir -p "$STAGE/licenses"
 cp out/scummvm.exe "$SDL/lib/x64/SDL2.dll" "$STAGE/"
 cp "$HERE/play.bat" "$HERE/setup-gog.ps1" "$STAGE/"
-cp "$HERE/README.md" "$STAGE/README-fork.md"
+# The fork README without its screenshots (they are not part of the package).
+python - "$HERE/README.md" "$STAGE/README-fork.md" <<'PY2'
+import sys
+lines = open(sys.argv[1], encoding='utf-8').read().split('
+')
+keep = [l for l in lines if 'screenshots/' not in l and not l.startswith('|') and not l.startswith('*Screenshot')]
+out = '
+'.join(keep)
+while '
+
+
+' in out:
+    out = out.replace('
+
+
+', '
+
+')
+open(sys.argv[2], 'w', encoding='utf-8', newline='
+').write(out)
+PY2
 cp "$REPO/COPYING" "$STAGE/COPYING.txt"
 cp "$REPO/COPYRIGHT" "$STAGE/COPYRIGHT.txt"
 cp "$REPO/AUTHORS" "$STAGE/AUTHORS.txt"
