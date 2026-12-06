@@ -166,7 +166,18 @@ void LoLEngine::sidebarDrawMap(uint8 *buf, int w) {
 
 	// Level name, as on the automap page.
 	if (_autoMapStrings && _flags.lang != Common::Language::ZH_TWN && _flags.lang != Common::JA_JPN) {
-		const char *name = getLangString(_autoMapStrings[_currentLevel]);
+		// getLangString() decodes into a small ring of shared buffers that
+		// dialogue buttons and texts keep pointing to (e.g. the Yes/No labels
+		// of a shop prompt). The sidebar redraws at any time, so copy the name
+		// out and give the slot and the ring position back untouched.
+		const int slot = _lastUsedStringBuffer;
+		char saved[sizeof(_stringBuffer[0])];
+		memcpy(saved, _stringBuffer[slot], sizeof(saved));
+		char name[sizeof(_stringBuffer[0])];
+		const char *src = getLangString(_autoMapStrings[_currentLevel]);
+		Common::strlcpy(name, src ? src : "", sizeof(name));
+		memcpy(_stringBuffer[slot], saved, sizeof(saved));
+		_lastUsedStringBuffer = slot;
 		Screen::FontId fid = Screen::FID_9_FNT;
 		int tw = _screen->getTextWidthForFont(name, fid);
 		if (tw > w - 6) {
