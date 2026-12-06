@@ -222,6 +222,7 @@ LoLEngine::LoLEngine(OSystem *system, const GameFlags &flags) : KyraRpgEngine(sy
 	_sidebarLegendLevel = -1;
 	_invPanelOpen = _invPanelButtonShown = _invPanelShown = _invPanelWide = _invPanelGfxLoaded = false;
 	_invPanelSig = 0;
+	_invPanelLastHandItem = 0;
 	_invPanelCanvasW = 0;
 	_invPanelCanvas = _invPanelScratch = _invPanelButtons = _invPanelGapRef = nullptr;
 	_invPanelColBg = _invPanelColFrame = _invPanelColLine = 0;
