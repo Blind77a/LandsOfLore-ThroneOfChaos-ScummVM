@@ -1862,6 +1862,7 @@ GUI_LoL::GUI_LoL(LoLEngine *vm) : GUI_v1(vm), _vm(vm), _screen(vm->_screen) {
 	_saveDescription = nullptr;
 	_menuResult = _savegameOffset = 0;
 	_pressFlag = false;
+	_autosaveListed = false;
 }
 
 void GUI_LoL::processButton(Button *button) {
@@ -2242,7 +2243,14 @@ int GUI_LoL::runMenu(Menu &menu) {
 		_vm->_mouseX = _vm->_mouseY = 0;
 
 		if (_currentMenu == &_loadMenu || _currentMenu == &_saveMenu || _currentMenu == &_deleteMenu) {
-			updateSaveSlotsList(_vm->_targetName);
+			// The autosave is offered for loading only, so it can't be overwritten or deleted here.
+			bool listAutosave = (_currentMenu == &_loadMenu);
+			if (_saveSlotsListUpdateNeeded || listAutosave != _autosaveListed) {
+				updateSaveSlotsList(_vm->_targetName, true);
+				if (listAutosave)
+					addAutosaveToList();
+				_autosaveListed = listAutosave;
+			}
 			setupSaveMenuSlots(*_currentMenu, 4);
 		}
 
@@ -2570,6 +2578,29 @@ void GUI_LoL::setupSaveMenuSlots(Menu &menu, int num) {
 			menu.item[0].enabled = true;
 		}
 	}
+}
+
+void GUI_LoL::addAutosaveToList() {
+	const int slot = _vm->getAutosaveSlot();
+	KyraEngine_v1::SaveHeader header;
+	Common::SeekableReadStream *in = _vm->openSaveForReading(_vm->getSavegameFilename(slot), header);
+	if (!in)
+		return;
+	delete in;
+
+	uint size = header.description.size() + 1;
+	char *desc = new char[size];
+	Common::strlcpy(desc, header.description.c_str(), size);
+	Util::convertString_GUItoKYRA(desc, size, _vm->gameFlags().lang == Common::ZH_TWN ? Common::CodePage::kBig5 : Common::CodePage::kDos850);
+
+	char **list = new char*[_savegameListSize + 1];
+	list[0] = desc;
+	for (int i = 0; i < _savegameListSize; ++i)
+		list[i + 1] = _savegameList[i];
+	delete[] _savegameList;
+	_savegameList = list;
+	++_savegameListSize;
+	_saveSlots.insert_at(0, slot);
 }
 
 void GUI_LoL::sortSaveSlots() {

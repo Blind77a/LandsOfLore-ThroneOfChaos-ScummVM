@@ -112,6 +112,8 @@ private:
 	void restorePage0();
 
 	void setupSaveMenuSlots(Menu &menu, int num);
+	void addAutosaveToList();
+	bool _autosaveListed;
 
 	void printMenuText(const Common::String &str, int x, int y, uint8 c0, uint8 c1, uint8 flags) override;
 	int getMenuCenterStringX(const Common::String &str, int x1, int x2) override;

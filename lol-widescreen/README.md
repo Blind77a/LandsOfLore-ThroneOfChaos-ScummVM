@@ -39,6 +39,9 @@ with an expandable inventory.
 - **WASD movement.** W/S move forward/back, A/D slide left/right, Q/E turn
   left/right, in addition to the original arrow keys, Home/PgUp and numpad.
   They can be rebound in ScummVM's keymap options.
+- **Autosave in the game's Load menu.** ScummVM's periodic autosave (every
+  5 minutes by default) is listed first under "Load a game". It is not
+  offered in the Save or Delete lists, so it can't be overwritten there.
 - Debug console (Ctrl+Alt+D) commands: `give_atlas`, `reveal_map`.
 - Set `lol_widescreen=false` in the game's ScummVM config section to get the
   original 4:3 layout back.
@@ -108,6 +111,7 @@ plain engine/backend code.
   as an overlay so the game's own screen is not changed.
 - `engines/kyra/gui/gui_lol.cpp`, `resource/staticres_lol.cpp`: "Side map"
   entry in Game Controls.
+- `engines/kyra/gui/gui_lol.*`: autosave entry in the Load menu.
 - `backends/graphics/windowed.h`, `opengl/opengl-graphics.cpp`: aspect ratio
   correction for 200-line modes wider than 320 pixels.
 - `lol-widescreen/`: build, setup and test scripts.

@@ -43,6 +43,8 @@ It also adds quality-of-life changes, starting with an expandable inventory.
 - **WASD movement:** W/S move forward/back, A/D slide left/right, Q/E turn
   left/right (the arrow keys, Home/PgUp and the numpad still work; all are
   rebindable in ScummVM's keymap options).
+- **Autosave in the game's Load menu:** ScummVM's periodic autosave is listed
+  first under "Load a game" (it stays out of the Save and Delete lists).
 - Fix for a crash (assertion) on an unpaired mouse button release.
 - Debug console commands `give_atlas` and `reveal_map`.
 
