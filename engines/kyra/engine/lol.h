@@ -1342,7 +1342,7 @@ private:
 	uint8 *_invPanelScratch;	// 320 x 200, for drawing shapes
 	uint8 *_invPanelButtons;	// expand / collapse button images
 	uint8 *_invPanelGapRef;		// PLAYFLD.CPS pixels under the button
-	uint8 _invPanelColBg, _invPanelColFrame;
+	uint8 _invPanelColBg, _invPanelColFrame, _invPanelColLine;
 
 	uint8 _currentMapLevel;
 	uint8 *_mapOverlay;

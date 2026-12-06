@@ -89,6 +89,7 @@ bool LoLEngine::invPanelLoadGfx() {
 	// The message box fill and the dark line framing the inventory bar.
 	_invPanelColBg = pf[130 * pw + 200];
 	_invPanelColFrame = pf[178 * pw + 200];
+	_invPanelColLine = pf[kBarY * pw + 200];
 
 	_invPanelGfxLoaded = true;
 	return true;
@@ -159,12 +160,14 @@ void LoLEngine::invPanelUpdate() {
 	_invPanelShown = open;
 	_invPanelWide = wide;
 
-	Common::Rect rects[2];
+	Common::Rect rects[3];
 	int n = 0;
 	if (ui)
 		rects[n++] = Common::Rect(kBtnX, kBtnY, kBtnX + kBtnW, kBtnY + kBtnH);
 	if (open)
 		rects[n++] = Common::Rect(kPanelX, kPanelTop, MIN<int>(invPanelRight(wide), Screen::SCREEN_W), kBarY);
+	if (open && wide)
+		rects[n++] = Common::Rect(kPanelRight43, kBarY, Screen::SCREEN_W, kBarY + 1);
 	_screen->setGameOverlay(_invPanelCanvas, _invPanelCanvasW, rects, n);
 }
 
@@ -210,6 +213,12 @@ void LoLEngine::invPanelDraw(bool open, bool wide) {
 			_invPanelCanvas[y * cw + edge] = _invPanelColFrame;
 		if (top < kBarY)
 			memset(_invPanelCanvas + top * cw + edge, _invPanelColFrame, right - edge);
+		// Close the bottom row where there is no inventory bar below it,
+		// with the same line the bar has along its top.
+		uint8 *line = _invPanelCanvas + kBarY * cw;
+		const int slotsEnd = kBarX + invPanelColumns(true) * kSlotStep + 1;
+		for (int x = kPanelRight43; x < right; ++x)
+			line[x] = (x < slotsEnd) ? _invPanelColLine : _invPanelColFrame;
 	}
 
 	// Rows grow upwards from the bar and continue where the bar ends. Upper
@@ -229,7 +238,7 @@ void LoLEngine::invPanelDraw(bool open, bool wide) {
 void LoLEngine::invPanelPasteToSidebar(uint8 *buf, int w) {
 	if (!_invPanelShown || !_invPanelWide)
 		return;
-	for (int y = invPanelSidebarTop(); y < kBarY; ++y)
+	for (int y = invPanelSidebarTop(); y <= kBarY; ++y)
 		memcpy(buf + y * w, _invPanelCanvas + y * _invPanelCanvasW + Screen::SCREEN_W, MIN<int>(w, _invPanelCanvasW - Screen::SCREEN_W));
 }
 

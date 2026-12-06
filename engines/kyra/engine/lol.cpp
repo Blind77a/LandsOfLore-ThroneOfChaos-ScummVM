@@ -215,7 +215,7 @@ LoLEngine::LoLEngine(OSystem *system, const GameFlags &flags) : KyraRpgEngine(sy
 	_invPanelSig = 0;
 	_invPanelCanvasW = 0;
 	_invPanelCanvas = _invPanelScratch = _invPanelButtons = _invPanelGapRef = nullptr;
-	_invPanelColBg = _invPanelColFrame = 0;
+	_invPanelColBg = _invPanelColFrame = _invPanelColLine = 0;
 	_defaultLegendData = 0;
 	_mapCursorOverlay = 0;
 
