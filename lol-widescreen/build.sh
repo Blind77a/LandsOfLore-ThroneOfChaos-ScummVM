@@ -26,6 +26,11 @@ if [ ! -d "$SDL" ]; then
 fi
 SDL_W="$(cygpath -m "$SDL")"
 
+# zlib, for compressed save files like official ScummVM builds.
+. "$HERE/zlib.sh"
+build_zlib "$BUILD/deps" MultiThreadedDLL "$MSVC"
+ZLIB_ARGS="-DZLIB_INCLUDE_DIR=$ZLIB_PREFIX/include -DZLIB_LIBRARY=$ZLIB_PREFIX/lib/zlibstatic.lib"
+
 # ScummVM's project generator.
 if [ ! -f "$BUILD/cp/create_project.exe" ]; then
   cmd //c "$MSVC cmake -S $(cygpath -w "$REPO/devtools/create_project/cmake") -B $(cygpath -w "$BUILD/cp") -G Ninja -DCMAKE_BUILD_TYPE=Release" > /dev/null
@@ -35,7 +40,7 @@ fi
 cd "$BUILD/svm"
 if [ "$1" = "regen" ] || [ ! -f CMakeLists.txt ]; then
   D=""
-  for f in zlib mad fribidi ogg vorbis flac png mpeg2 theoradec freetype2 jpeg fluidsynth libcurl \
+  for f in mad fribidi ogg vorbis flac png mpeg2 theoradec freetype2 jpeg fluidsynth libcurl \
            sdlnet cloud http basic-net enet nasm tts discord 3d tinygl opengl_game_shaders; do
     D="$D --disable-$f"
   done
@@ -52,7 +57,7 @@ s = s.replace('include_directories(${SDL2_INCLUDE_DIRS})',
               'add_link_options(/ENTRY:WinMainCRTStartup /MANIFEST:NO)', 1)
 open('CMakeLists.txt', 'w', newline='\n').write(s)
 PY
-  cmd //c "$MSVC cmake -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSDL2_DIR=$SDL_W/cmake" > /dev/null
+  cmd //c "$MSVC cmake -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSDL2_DIR=$SDL_W/cmake $ZLIB_ARGS" > /dev/null
 fi
 
 if ! cmd //c "$MSVC cmake --build out" > build.log 2>&1; then

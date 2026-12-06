@@ -32,6 +32,11 @@ if [ ! -d "$SDL" ]; then
 fi
 SDL_W="$(cygpath -m "$SDL")"
 
+# zlib, for compressed save files like official ScummVM builds.
+. "$HERE/zlib.sh"
+build_zlib "$DEPS" MultiThreaded "$MSVC"
+ZLIB_ARGS="-DZLIB_INCLUDE_DIR=$ZLIB_PREFIX/include -DZLIB_LIBRARY=$ZLIB_PREFIX/lib/zlibstatic.lib"
+
 if [ ! -f "$BUILD/cp/create_project.exe" ]; then
   cmd //c "$MSVC cmake -S $(cygpath -w "$REPO/devtools/create_project/cmake") -B $(cygpath -w "$BUILD/cp") -G Ninja -DCMAKE_BUILD_TYPE=Release" > /dev/null
   cmd //c "$MSVC cmake --build $(cygpath -w "$BUILD/cp")" > /dev/null
@@ -41,7 +46,7 @@ fi
 cd "$BUILD/svm"
 rm -rf out CMakeLists.txt
 D=""
-for f in zlib mad fribidi ogg vorbis flac png mpeg2 theoradec freetype2 jpeg fluidsynth libcurl \
+for f in mad fribidi ogg vorbis flac png mpeg2 theoradec freetype2 jpeg fluidsynth libcurl \
          sdlnet cloud http basic-net enet nasm tts discord 3d tinygl opengl_game_shaders; do
   D="$D --disable-$f"
 done
@@ -60,7 +65,7 @@ s = s.replace('include_directories(${SDL2_INCLUDE_DIRS})',
               'add_link_options(/ENTRY:WinMainCRTStartup /MANIFEST:NO)', 1)
 open('CMakeLists.txt', 'w', newline='\n').write(s)
 PY
-cmd //c "$MSVC cmake -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL2_DIR=$SDL_W/cmake" > /dev/null
+cmd //c "$MSVC cmake -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL2_DIR=$SDL_W/cmake $ZLIB_ARGS" > /dev/null
 if ! cmd //c "$MSVC cmake --build out" > build.log 2>&1; then
   grep -E "error|FAILED" build.log | head -30
   exit 1
@@ -86,6 +91,7 @@ cp "$REPO/COPYRIGHT" "$STAGE/COPYRIGHT.txt"
 cp "$REPO/AUTHORS" "$STAGE/AUTHORS.txt"
 cp "$REPO"/LICENSES/* "$STAGE/licenses/"
 cp "$SDL/LICENSE.txt" "$STAGE/licenses/SDL2-LICENSE.txt"
+cp "$DEPS/zlib-$ZLIB_VER/LICENSE" "$STAGE/licenses/zlib-LICENSE.txt"
 
 COMMIT="$(git -C "$REPO" rev-parse HEAD)"
 cat > "$STAGE/README.txt" <<EOF
@@ -112,7 +118,8 @@ License and source
 ------------------
 ScummVM and this fork are licensed under the GNU GPL version 3 or later
 (COPYING.txt; bundled third-party licenses in the licenses folder).
-SDL2 is included under the zlib license (licenses/SDL2-LICENSE.txt).
+SDL2 is included under the zlib license (licenses/SDL2-LICENSE.txt), and
+zlib is built in under its own license (licenses/zlib-LICENSE.txt).
 The complete source code of this build:
   https://github.com/Blind77a/scummvm/tree/$COMMIT
 Built with lol-widescreen/package-release.sh from that source.
