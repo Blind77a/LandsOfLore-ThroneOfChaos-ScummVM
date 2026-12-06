@@ -15,8 +15,8 @@ team. Bugs found with this build should be reported here, not to ScummVM.
 
 The original game is 4:3 and its automap is only reachable full-screen through
 the inventory. This fork fills a 16:9 screen and keeps the map permanently
-visible in the extra space. More quality-of-life changes, starting with the
-inventory, are planned.
+visible in the extra space. It also adds quality-of-life changes, starting
+with an expandable inventory.
 
 ## Features
 
@@ -42,6 +42,19 @@ inventory, are planned.
 - Debug console (Ctrl+Alt+D) commands: `give_atlas`, `reveal_map`.
 - Set `lol_widescreen=false` in the game's ScummVM config section to get the
   original 4:3 layout back.
+
+## Expandable inventory
+
+The arrow button next to the inventory bar opens three more rows of slots above
+the bar; the same button closes them again. Items are picked up and put down
+there just like in the bar, and the bar's arrows still scroll everything.
+
+| 4:3 (side map off, or before the Magic Atlas) | 16:9 (side map on) |
+|:---:|:---:|
+| ![Expanded inventory in 4:3](screenshots/inventory-4x3.png) | ![Expanded inventory in 16:9](screenshots/inventory-16x9.png) |
+| 9 slots in the bar + 27 above it: 36 of the 48 slots at once | The rows reach into the sidebar: all 48 slots at once, map still visible |
+
+*Screenshots of the game running in this fork. Game artwork © its respective owners.*
 
 ## Game data
 
