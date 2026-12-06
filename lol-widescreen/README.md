@@ -26,13 +26,15 @@ with an expandable inventory.
 - **Live automap sidebar.** Once the party owns the Magic Atlas, the game sits
   at the left and the extra space on the right shows the automap of the current
   level as you explore, with the level name and the party's position and
-  facing. Before that the game is shown centered. Two styles:
-  - **Atlas** (default): drawn like the Magic Atlas page, on a flat yellow
-    parchment card, with its colored place markers, doors, niches and levers,
-    a "Near:" line naming the closest landmark, and the atlas legend.
-  - **Classic**: a simpler map of explored blocks, walls and doors.
-- **Side map option.** "Side map is Atlas / Classic / Off" in the in-game Game
-  Controls menu (click to cycle); with it off the game is shown centered in 4:3.
+  facing. Before that the game is shown centered. The map is drawn like the
+  Magic Atlas page, on a flat yellow parchment card, with its colored place
+  markers, doors, niches and levers, a "Near:" line naming the closest
+  landmark, and the atlas legend.
+- **Zoom button.** The magnifying glass in the corner of the map card enlarges
+  the map to fill the sidebar (2x, following the party, or 3x when the
+  explored area fits); click it again for the normal view with the legend.
+- **Side map option.** "Side map is On/Off" in the in-game Game Controls menu
+  shows or hides the sidebar; with it off the game is shown centered in 4:3.
 - **Expandable inventory.** A new arrow button left of the inventory bar opens
   three more rows of slots above the bar (and closes them again). In 4:3 the
   rows are as wide as the bar; with the sidebar visible they are three even
@@ -116,7 +118,7 @@ plain engine/backend code.
 - `engines/kyra/engine/invpanel_lol.cpp` (new): expandable inventory, drawn
   as an overlay so the game's own screen is not changed.
 - `engines/kyra/gui/gui_lol.cpp`, `resource/staticres_lol.cpp`: "Side map"
-  entry in Game Controls (Atlas / Classic / Off).
+  entry in Game Controls.
 - `engines/kyra/gui/gui_lol.*`: autosave entry in the Load menu.
 - `backends/graphics/windowed.h`, `opengl/opengl-graphics.cpp`: aspect ratio
   correction for 200-line modes wider than 320 pixels.

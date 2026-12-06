@@ -1301,15 +1301,13 @@ private:
 	void initSidebar();
 	void sidebarPickColors(const uint8 *uiImage);
 	void sidebarBuildBackground(int w);
-	void sidebarDrawMap(uint8 *buf, int w);
 	void sidebarFill(uint8 *buf, int pitch, int x, int y, int w, int h, uint8 col);
 	bool sidebarWallSolid(uint8 wall) const;
-	bool sidebarWallFeature(uint8 wall) const;
 	void sidebarLangString(uint16 id, char *dst, uint dstSize);
 	uint8 sidebarNearestColor(int r, int g, int b, bool keepHue = false) const;
 	void sidebarBuildParchRemap(const uint8 *pal);
 	void sidebarDrawHeader(uint8 *buf, int w);
-	// Atlas style: the Magic Atlas' own look, on a parchment card.
+	// The map is drawn as the Magic Atlas draws it, on a parchment card.
 	bool sidebarLoadAtlasGfx();
 	void sidebarLoadLegend();
 	uint8 sidebarParchAt(int x, int y) const;
@@ -1327,7 +1325,8 @@ private:
 	uint8 *_sidebarTmp;
 	uint8 *_sidebarBg;
 	bool _sidebarMapEnabled;	// Game Controls option "Side map"
-	bool _sidebarAtlasStyle;	// ... set to "Atlas" (else "Classic")
+	bool _sidebarZoomed;		// map card fills the sidebar (no legend)
+	Common::Rect _sidebarZoomBtn;	// zoom button, sidebar coordinates; empty if not shown
 	bool _sidebarCandidates[256];	// palette entries the interface uses
 	int _sidebarAtlasState;		// 0 not loaded, 1 loaded, -1 failed
 	uint8 *_sidebarParch;		// PARCH.CPS, 320x200, its own palette

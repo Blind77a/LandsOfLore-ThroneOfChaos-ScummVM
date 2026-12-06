@@ -250,6 +250,18 @@ void LoLEngine::invPanelPasteToSidebar(uint8 *buf, int w) {
 }
 
 bool LoLEngine::interceptMouseDown(int x, int y, bool rightButton) {
+	// The sidebar map's zoom button.
+	if (!_sidebarZoomBtn.isEmpty() && _screen->isSidebarVisible()) {
+		const int sx = x - _screen->getGameOffsetX() - Screen::SCREEN_W;
+		if (_sidebarZoomBtn.contains(sx, y)) {
+			if (!rightButton) {
+				_sidebarZoomed = !_sidebarZoomed;
+				_sidebarNextUpdate = 0;
+			}
+			return true;
+		}
+	}
+
 	if (!_invPanelButtonShown)
 		return false;
 

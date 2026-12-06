@@ -20,7 +20,7 @@
  */
 
 // Widescreen mod: live automap in the sidebar to the right of the
-// original 320x200 game screen.
+// original 320x200 game screen, drawn like the Magic Atlas page.
 
 #ifdef ENABLE_LOL
 
@@ -34,11 +34,7 @@ namespace Kyra {
 
 namespace {
 
-// Map cell size in sidebar pixels. The game's pixels are 1.2x taller than
-// wide on a 4:3 display, so 6x5 cells look square with aspect correction.
-const int kCellW = 6;
-const int kCellH = 5;
-const int kMapTop = 20;
+const int kMapTop = 20;	// below the level name
 
 // The 3D view inside PLAYFLD.CPS; everything else is interface.
 const int kViewX = 112;
@@ -87,14 +83,6 @@ uint32 sidebarNoise(int x, int y) {
 	return (h ^ (h >> 16)) & 0xFFFF;
 }
 
-// Party marker, kCellW x kCellH, one bitmap per direction (N, E, S, W).
-const char *const kPartyArrow[4][kCellH] = {
-	{ "..XX..", ".XXXX.", "XXXXXX", "..XX..", "..XX.." },
-	{ "...X..", "...XX.", "XXXXXX", "...XX.", "...X.." },
-	{ "..XX..", "..XX..", "XXXXXX", ".XXXX.", "..XX.." },
-	{ "..X...", ".XX...", "XXXXXX", ".XX...", "..X..." }
-};
-
 // Atlas style. The map is drawn as the Magic Atlas draws it (drawMapPage):
 // 7x6 cells on PARCH.CPS with the AUTOBUT.SHP symbols, in the parchment's
 // palette, then mapped to the interface colors of the game palette.
@@ -113,6 +101,21 @@ const int kParchY = 15;
 const int kParchW = 200;
 const int kParchH = 170;
 
+// Zoom button in the card's bottom right corner: a magnifying glass, with a
+// plus (zoom in) or a minus (back to the legend layout) in its lens.
+const int kZoomBtnSize = 11;
+const char *const kZoomGlyph[9] = {
+	"..XXX....",
+	".X...X...",
+	"X..|..X..",
+	"X.---.X..",
+	"X..|..X..",
+	".X...XX..",
+	"..XXX.XX.",
+	".......XX",
+	"........X"
+};
+
 int mirrorCoord(int v, int n) {
 	v %= 2 * n;
 	if (v < 0)
@@ -124,10 +127,6 @@ int mirrorCoord(int v, int n) {
 
 bool LoLEngine::sidebarWallSolid(uint8 wall) const {
 	return (_wllAutomapData[wall] & 0xC0) != 0;
-}
-
-bool LoLEngine::sidebarWallFeature(uint8 wall) const {
-	return (_wllAutomapData[wall] & 0x1F) != 0x1F;
 }
 
 void LoLEngine::sidebarPickColors(const uint8 *uiImage) {
@@ -232,111 +231,6 @@ void LoLEngine::sidebarDrawHeader(uint8 *buf, int w) {
 		const int tx = 2 + MAX(0, (w - 2 - tw) / 2);
 		_screen->drawTextToBuffer(name, fid, buf, w, h, tx + 1, 5, col[kColWall]);
 		_screen->drawTextToBuffer(name, fid, buf, w, h, tx, 4, col[kColFloor]);
-	}
-}
-
-void LoLEngine::sidebarDrawMap(uint8 *buf, int w) {
-	const uint8 *col = _sidebarColors;
-	const int h = Screen::SCREEN_H;
-
-	sidebarDrawHeader(buf, w);
-
-	// Nothing to show until the party owns the Magic Atlas (same rule the
-	// original uses before it records explored blocks).
-	if (!(_flagsTable[31] & 0x10))
-		return;
-
-	const int partyX = _currentBlock & 0x1F;
-	const int partyY = _currentBlock >> 5;
-
-	// Bounding box of the explored area (always including the party).
-	int minX = partyX, maxX = partyX, minY = partyY, maxY = partyY;
-	for (int i = 0; i < 1024; ++i) {
-		if ((_levelBlockProperties[i].flags & 7) != 7)
-			continue;
-		minX = MIN(minX, i & 0x1F);
-		maxX = MAX(maxX, i & 0x1F);
-		minY = MIN(minY, i >> 5);
-		maxY = MAX(maxY, i >> 5);
-	}
-	const int bw = maxX - minX + 1;
-	const int bh = maxY - minY + 1;
-
-	const int areaX = 3, areaY = kMapTop, areaW = w - 5, areaH = h - kMapTop - 3;
-
-	// Zoom in while the explored area is small enough.
-	const int zoom = (bw * kCellW * 2 <= areaW && bh * kCellH * 2 <= areaH) ? 2 : 1;
-	const int cw = kCellW * zoom;
-	const int ch = kCellH * zoom;
-	const int viewCols = MIN(32, areaW / cw);
-	const int viewRows = MIN(32, areaH / ch);
-
-	// Center the explored area, or follow the party if it does not fit.
-	const int firstCol = (bw <= viewCols) ? minX - (viewCols - bw) / 2 : CLIP(partyX - viewCols / 2, minX, maxX - viewCols + 1);
-	const int firstRow = (bh <= viewRows) ? minY - (viewRows - bh) / 2 : CLIP(partyY - viewRows / 2, minY, maxY - viewRows + 1);
-	const int mapLeft = areaX + (areaW - viewCols * cw) / 2;
-	const int mapTop = areaY + (areaH - viewRows * ch) / 2;
-
-	for (int r = 0; r < viewRows; ++r) {
-		const int by = firstRow + r;
-		if (by < 0 || by > 31)
-			continue;
-		const int sy = mapTop + r * ch;
-		for (int c = 0; c < viewCols; ++c) {
-			const int bx = firstCol + c;
-			if (bx < 0 || bx > 31)
-				continue;
-			const int sx = mapLeft + c * cw;
-			const uint16 bl = (by << 5) | bx;
-			const LevelBlockProperty &p = _levelBlockProperties[bl];
-
-			if ((p.flags & 7) != 7)
-				continue;
-			if (sidebarWallSolid(p.walls[0]) || sidebarWallSolid(p.walls[1]) || sidebarWallSolid(p.walls[2]) || sidebarWallSolid(p.walls[3]))
-				continue;
-
-			sidebarFill(buf, w, sx, sy, cw, ch, col[kColFloor]);
-
-			// Faces of the neighbouring blocks that point at this block.
-			const uint8 wN = _levelBlockProperties[calcNewBlockPosition(bl, 0)].walls[2];
-			const uint8 wE = _levelBlockProperties[calcNewBlockPosition(bl, 1)].walls[3];
-			const uint8 wS = _levelBlockProperties[calcNewBlockPosition(bl, 2)].walls[0];
-			const uint8 wW = _levelBlockProperties[calcNewBlockPosition(bl, 3)].walls[1];
-
-			if (sidebarWallSolid(wN))
-				sidebarFill(buf, w, sx, sy, cw, zoom, col[kColWall]);
-			if (sidebarWallSolid(wS))
-				sidebarFill(buf, w, sx, sy + ch - zoom, cw, zoom, col[kColWall]);
-			if (sidebarWallSolid(wW))
-				sidebarFill(buf, w, sx, sy, zoom, ch, col[kColWall]);
-			if (sidebarWallSolid(wE))
-				sidebarFill(buf, w, sx + cw - zoom, sy, zoom, ch, col[kColWall]);
-
-			// Doors, switches, stairs and other wall decorations.
-			if (sidebarWallFeature(wN))
-				sidebarFill(buf, w, sx + zoom, sy, cw - 2 * zoom, zoom, col[kColFeature]);
-			if (sidebarWallFeature(wS))
-				sidebarFill(buf, w, sx + zoom, sy + ch - zoom, cw - 2 * zoom, zoom, col[kColFeature]);
-			if (sidebarWallFeature(wW))
-				sidebarFill(buf, w, sx, sy + zoom, zoom, ch - 2 * zoom, col[kColFeature]);
-			if (sidebarWallFeature(wE))
-				sidebarFill(buf, w, sx + cw - zoom, sy + zoom, zoom, ch - 2 * zoom, col[kColFeature]);
-		}
-	}
-
-	// Party position and facing.
-	const int pc = partyX - firstCol;
-	const int pr = partyY - firstRow;
-	if (pc >= 0 && pc < viewCols && pr >= 0 && pr < viewRows) {
-		const int sx = mapLeft + pc * cw;
-		const int sy = mapTop + pr * ch;
-		const char *const *arrow = kPartyArrow[_currentDirection & 3];
-		for (int y = 0; y < kCellH; ++y) {
-			for (int x = 0; x < kCellW; ++x) {
-				if (arrow[y][x] == 'X')
-					sidebarFill(buf, w, sx + x * zoom, sy + y * zoom, zoom, zoom, col[kColParty]);
-			}
-		}
 	}
 }
 
@@ -600,30 +494,38 @@ void LoLEngine::sidebarDrawAtlas(uint8 *buf, int w) {
 	}
 
 	// Layout, from the bottom: legend, separator, "near" line, map card.
+	// Zoomed, the card takes all the space below the level name.
+	const bool zoomed = _sidebarZoomed;
 	const int maxLines = (h - 3 - 5 - 9 - 4 - (kAtlasCardTop + 1) - kLegendMinCardH) / kLegendStep;
-	numLines = MIN(numLines, maxLines);
+	numLines = zoomed ? 0 : MIN(numLines, maxLines);
 	const int legendTop = h - 3 - numLines * kLegendStep;
 	const int sepY = legendTop - 5;
 	const int nearY = sepY - 9;
 	const int cardX = 5, cardY = kAtlasCardTop + 1;
 	const int cardW = w - 9;
-	const int cardH = nearY - 4 - cardY;
+	const int cardH = zoomed ? h - 3 - cardY : nearY - 4 - cardY;
 
 	// Window into the map: the explored area, or around the party if it is larger.
 	const int px0 = kAtlasOrgX + minX * kAtlasCellW - 4, px1 = kAtlasOrgX + (maxX + 1) * kAtlasCellW + 4;
 	const int py0 = kAtlasOrgY + minY * kAtlasCellH - 4, py1 = kAtlasOrgY + (maxY + 1) * kAtlasCellH + 4;
 	const int pcx = kAtlasOrgX + partyX * kAtlasCellW + kAtlasCellW / 2;
 	const int pcy = kAtlasOrgY + partyY * kAtlasCellH + kAtlasCellH / 2;
-	int cropX = (px1 - px0 <= cardW) ? (px0 + px1 - cardW) / 2 : CLIP(pcx - cardW / 2, px0, px1 - cardW);
-	int cropY = (py1 - py0 <= cardH) ? (py0 + py1 - cardH) / 2 : CLIP(pcy - cardH / 2, py0, py1 - cardH);
-	cropX = CLIP(cropX, 0, sw - cardW);
-	cropY = CLIP(cropY, 0, h - cardH);
+	// Zoomed, the map is magnified: 2x (following the party if the explored
+	// area does not fit), or 3x when the whole area fits at that size.
+	int scale = zoomed ? 2 : 1;
+	if (zoomed && (px1 - px0) * 3 <= cardW && (py1 - py0) * 3 <= cardH)
+		scale = 3;
+	const int viewW = cardW / scale, viewH = cardH / scale;
+	int cropX = (px1 - px0 <= viewW) ? (px0 + px1 - viewW) / 2 : CLIP(pcx - viewW / 2, px0, px1 - viewW);
+	int cropY = (py1 - py0 <= viewH) ? (py0 + py1 - viewH) / 2 : CLIP(pcy - viewH / 2, py0, py1 - viewH);
+	cropX = CLIP(cropX, 0, sw - viewW);
+	cropY = CLIP(cropY, 0, h - viewH);
 
 	for (int y = 0; y < cardH; ++y) {
-		const uint8 *src = s + (cropY + y) * sw + cropX;
+		const uint8 *src = s + (cropY + MIN(y / scale, viewH - 1)) * sw + cropX;
 		uint8 *dst = buf + (cardY + y) * w + cardX;
 		for (int x = 0; x < cardW; ++x)
-			dst[x] = _sidebarParchRemap[src[x]];
+			dst[x] = _sidebarParchRemap[src[MIN(x / scale, viewW - 1)]];
 	}
 	sidebarFill(buf, w, cardX - 1, cardY - 1, cardW + 2, 1, col[kColWall]);
 	sidebarFill(buf, w, cardX - 1, cardY + cardH, cardW + 2, 1, col[kColWall]);
@@ -633,19 +535,32 @@ void LoLEngine::sidebarDrawAtlas(uint8 *buf, int w) {
 	// Party: the atlas cursor shape, in a solid color (the atlas cycles it).
 	memset(s, 0, sw * 20);
 	_screen->drawShapeToBuffer(s, _sidebarAtlasShapes[48 + (_currentDirection & 3)], 2, 2, 0);
-	const int curX = kAtlasOrgX + partyX * kAtlasCellW - 3 - cropX + cardX - 2;
-	const int curY = kAtlasOrgY + partyY * kAtlasCellH - 2 - cropY + cardY - 2;
-	for (int y = 0; y < 20; ++y) {
-		for (int x = 0; x < 20; ++x) {
+	const int curX = (kAtlasOrgX + partyX * kAtlasCellW - 3 - cropX - 2) * scale + cardX;
+	const int curY = (kAtlasOrgY + partyY * kAtlasCellH - 2 - cropY - 2) * scale + cardY;
+	for (int y = 0; y < 20 * scale; ++y) {
+		for (int x = 0; x < 20 * scale; ++x) {
 			const int dx = curX + x, dy = curY + y;
-			if (s[y * sw + x] && dx >= cardX && dx < cardX + cardW && dy >= cardY && dy < cardY + cardH)
+			if (s[(y / scale) * sw + x / scale] && dx >= cardX && dx < cardX + cardW && dy >= cardY && dy < cardY + cardH)
 				buf[dy * w + dx] = col[kColBackground];
 		}
 	}
 
+	// Zoom button.
+	const int bx = cardX + cardW - kZoomBtnSize - 1, by = cardY + cardH - kZoomBtnSize - 1;
+	sidebarFill(buf, w, bx, by, kZoomBtnSize, kZoomBtnSize, col[kColWall]);
+	sidebarFill(buf, w, bx + 1, by + 1, kZoomBtnSize - 2, kZoomBtnSize - 2, col[kColHighlight]);
+	for (int y = 0; y < 9; ++y) {
+		for (int x = 0; x < 9; ++x) {
+			const char c = kZoomGlyph[y][x];
+			if (c == 'X' || c == '-' || (c == '|' && !zoomed))
+				buf[(by + 1 + y) * w + bx + 1 + x] = col[kColWall];
+		}
+	}
+	_sidebarZoomBtn = Common::Rect(bx, by, bx + kZoomBtnSize, by + kZoomBtnSize);
+
 	// The wide inventory panel covers the area below the card: leave plain
 	// stone there instead of pieces of the legend.
-	if (_invPanelShown && _invPanelWide)
+	if (zoomed || (_invPanelShown && _invPanelWide))
 		return;
 
 	const Screen::FontId font = _screen->getTextWidthForFont("A", Screen::FID_CRED6_FNT) ? Screen::FID_CRED6_FNT : Screen::FID_6_FNT;
@@ -767,10 +682,11 @@ void LoLEngine::updateSidebar() {
 	if (!_sidebarColorsPicked)
 		sidebarPickColors(nullptr);
 	memset(_sidebarTmp, _sidebarColors[kColBackground], w * Screen::SCREEN_H);
-	if (_sidebarAtlasStyle && sidebarLoadAtlasGfx())
+	_sidebarZoomBtn = Common::Rect();
+	if (sidebarLoadAtlasGfx())
 		sidebarDrawAtlas(_sidebarTmp, w);
 	else
-		sidebarDrawMap(_sidebarTmp, w);
+		sidebarDrawHeader(_sidebarTmp, w);
 	invPanelPasteToSidebar(_sidebarTmp, w);
 
 	if (memcmp(_sidebarTmp, dst, w * Screen::SCREEN_H)) {
