@@ -280,6 +280,7 @@ void LoLEngine::sidebarDrawMap(uint8 *buf, int w) {
 void LoLEngine::updateSidebar() {
 	if (!_screen)
 		return;
+	invPanelUpdate();
 	const int w = _screen->getSidebarWidth();
 	uint8 *dst = _screen->getSidebarBuffer();
 	if (!w || !dst || !_sidebarTmp || _sidebarFrozen)
@@ -290,8 +291,9 @@ void LoLEngine::updateSidebar() {
 		return;
 	_sidebarNextUpdate = now + 30;
 
-	// The game screen stays centered until the party owns the Magic Atlas.
-	const bool visible = _sidebarActive && _levelBlockProperties && _wllAutomapData && (_flagsTable[31] & 0x10);
+	// The game screen stays centered until the party owns the Magic Atlas,
+	// and while the side map is switched off in the game options.
+	const bool visible = _sidebarMapEnabled && _sidebarActive && _levelBlockProperties && _wllAutomapData && (_flagsTable[31] & 0x10);
 	_screen->setSidebarVisible(visible);
 	if (!visible)
 		return;
@@ -303,6 +305,7 @@ void LoLEngine::updateSidebar() {
 		sidebarPickColors(nullptr);
 	memset(_sidebarTmp, _sidebarColors[kColBackground], w * Screen::SCREEN_H);
 	sidebarDrawMap(_sidebarTmp, w);
+	invPanelPasteToSidebar(_sidebarTmp, w);
 
 	if (memcmp(_sidebarTmp, dst, w * Screen::SCREEN_H)) {
 		memcpy(dst, _sidebarTmp, w * Screen::SCREEN_H);

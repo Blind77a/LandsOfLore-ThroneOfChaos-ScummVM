@@ -312,6 +312,10 @@ int KyraEngine_v1::checkInput(Button *buttonList, bool mainLoop, int eventFlag) 
 			// Clicks outside the game area (sidebar, side bars) are dropped,
 			// together with the matching button release.
 			int mx = event.mouse.x;
+			if (event.type == Common::EVENT_LBUTTONDOWN && interceptMouseDown(mx, event.mouse.y - _transOffsY, false)) {
+				_swallowLButtonUp = true;
+				break;
+			}
 			const bool inside = mapScreenX(mx);
 			if (event.type == Common::EVENT_LBUTTONDOWN && !inside) {
 				_swallowLButtonUp = true;
@@ -333,6 +337,10 @@ int KyraEngine_v1::checkInput(Button *buttonList, bool mainLoop, int eventFlag) 
 		case Common::EVENT_RBUTTONDOWN:
 		case Common::EVENT_RBUTTONUP: {
 			int mx = event.mouse.x;
+			if (event.type == Common::EVENT_RBUTTONDOWN && interceptMouseDown(mx, event.mouse.y - _transOffsY, true)) {
+				_swallowRButtonUp = true;
+				break;
+			}
 			const bool inside = mapScreenX(mx);
 			if (event.type == Common::EVENT_RBUTTONDOWN && !inside) {
 				_swallowRButtonUp = true;

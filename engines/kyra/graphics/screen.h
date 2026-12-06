@@ -666,6 +666,15 @@ public:
 	int drawTextToBuffer(const char *str, FontId fontId, uint8 *dst, int pitch, int height, int x, int y, uint8 color);
 	int getTextWidthForFont(const char *str, FontId fontId);
 
+	// Overlay over the game screen: the given rectangles (game coordinates)
+	// of buf are shown on top of page 0 without touching it. Pass count 0 to
+	// remove the overlay; the uncovered areas are then restored from page 0.
+	enum { kMaxOverlayRects = 4 };
+	void setGameOverlay(const uint8 *buf, int pitch, const Common::Rect *rects, int count);
+	void markGameOverlayDirty() { _ovlDirty = true; }
+	// Draws a shape into a 320x200 buffer, as drawShape() does into a page.
+	void drawShapeToBuffer(uint8 *buf, const uint8 *shapeData, int x, int y, int flags);
+
 	uint32 _idleUpdateTimer;
 
 	// debug functions
@@ -1026,6 +1035,12 @@ protected:
 	bool _sidebarDirty;
 	bool _sidebarVisible;
 	int _gameOffsX;
+
+	const uint8 *_ovlBuf;
+	int _ovlPitch;
+	Common::Rect _ovlRects[kMaxOverlayRects];
+	int _ovlCount;
+	bool _ovlDirty;
 };
 
 } // End of namespace Kyra

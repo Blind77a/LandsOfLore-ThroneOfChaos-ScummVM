@@ -2263,6 +2263,14 @@ int GUI_LoL::runMenu(Menu &menu) {
 			_currentMenu->item[_vm->gameFlags().isTalkie ? 2 : 4].itemString = s;
 			s += (strlen(s) + 1);
 
+			for (int i = 0; i < _currentMenu->numberOfItems; ++i) {
+				if (_currentMenu->item[i].itemId == 0xFFF2) {
+					Common::strlcpy(s, _vm->getLangString(_vm->_sidebarMapEnabled ? 0x4068 : 0x4069), 30);
+					_currentMenu->item[i].itemString = s;
+					s += (strlen(s) + 1);
+				}
+			}
+
 			if (_vm->gameFlags().isTalkie) {
 				Common::strlcpy(s, _vm->getLangString(0x42D6 + _vm->_lang), 30);
 				_currentMenu->item[3].itemString = s;
@@ -2756,6 +2764,9 @@ int GUI_LoL::clickedOptionsMenu(Button *button) {
 		break;
 	case 0xFFF3:
 		_vm->_configVoice ^= 3;
+		break;
+	case 0xFFF2:
+		_vm->_sidebarMapEnabled ^= true;
 		break;
 	case 0x4072: {
 		Common::String filename;

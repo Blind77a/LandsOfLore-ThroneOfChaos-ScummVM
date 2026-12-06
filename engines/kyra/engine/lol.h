@@ -1313,6 +1313,36 @@ private:
 	uint8 _sidebarColors[8];
 	uint8 *_sidebarTmp;
 	uint8 *_sidebarBg;
+	bool _sidebarMapEnabled;	// Game Controls option "Side map"
+
+	// expandable inventory (invpanel_lol.cpp)
+public:
+	bool interceptMouseDown(int x, int y, bool rightButton) override;
+private:
+	void initInventoryPanel();
+	bool invPanelLoadGfx();
+	bool invPanelUiVisible();
+	int invPanelColumns(bool wide) const;
+	int invPanelRight(bool wide) const;
+	int invPanelSidebarTop() const;
+	void invPanelUpdate();
+	void invPanelDraw(bool open, bool wide);
+	void invPanelDrawSlot(int x, int y, int slot);
+	void invPanelClickSlot(int slot);
+	void invPanelPasteToSidebar(uint8 *buf, int w);
+
+	bool _invPanelOpen;		// expanded by the player
+	bool _invPanelButtonShown;	// expand button currently on screen
+	bool _invPanelShown;		// expanded panel currently on screen
+	bool _invPanelWide;		// panel extends into the sidebar
+	bool _invPanelGfxLoaded;
+	uint32 _invPanelSig;
+	int _invPanelCanvasW;
+	uint8 *_invPanelCanvas;		// (320 + sidebar width) x 200
+	uint8 *_invPanelScratch;	// 320 x 200, for drawing shapes
+	uint8 *_invPanelButtons;	// expand / collapse button images
+	uint8 *_invPanelGapRef;		// PLAYFLD.CPS pixels under the button
+	uint8 _invPanelColBg, _invPanelColFrame;
 
 	uint8 _currentMapLevel;
 	uint8 *_mapOverlay;

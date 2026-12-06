@@ -27,6 +27,11 @@ Further quality-of-life improvements (starting with the inventory) are planned.
 - **Matching look:** the sidebar background is built at runtime from the game's
   own stone interface art, so it blends with the original screen.
 - **Centered 4:3 view** until the map becomes available in the story.
+- **Expandable inventory:** a new button next to the inventory bar opens
+  three more rows of slots above it; in 16:9 they reach into the sidebar and
+  show all 48 slots at once.
+- **Side map option** in the in-game Game Controls menu to show or hide the
+  map sidebar.
 - **WASD movement:** W/S move forward/back, A/D slide left/right, Q/E turn
   left/right (the arrow keys, Home/PgUp and the numpad still work; all are
   rebindable in ScummVM's keymap options).

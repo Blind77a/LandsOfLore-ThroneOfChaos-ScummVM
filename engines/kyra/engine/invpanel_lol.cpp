@@ -1,0 +1,293 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+
+// Widescreen mod: expandable inventory. A button left of the inventory bar
+// opens three more rows of inventory slots above the bar. They are drawn as
+// an overlay, so the game's own screen below is never changed. With the
+// sidebar visible the rows reach into it and show the whole inventory.
+
+#ifdef ENABLE_LOL
+
+#include "kyra/engine/lol.h"
+#include "kyra/graphics/screen_lol.h"
+#include "kyra/gui/gui_lol.h"
+
+namespace Kyra {
+
+namespace {
+
+const int kInvSize = 48;
+const int kSlotStep = 21;			// slots are 22x22 shapes, overlapping by one pixel
+const int kSlotShape = 22;
+const int kBarX = 106;				// first slot of the inventory bar
+const int kBarY = 179;
+const int kBarSlots = 9;
+const int kRows = 3;
+const int kPanelX = 85;				// left edge of the bar's scroll arrow
+const int kPanelTop = kBarY - kRows * kSlotStep - 2;
+const int kPanelRight43 = 317;		// right edge of the bar's other scroll arrow
+
+// The expand button sits in the empty stone gap between the rest button and
+// the inventory bar. Its images are the "forward" / "back" buttons of the
+// movement pad in PLAYFLD.CPS.
+const int kBtnX = 59;
+const int kBtnY = 180;
+const int kBtnW = 21;
+const int kBtnH = 18;
+const int kBtnSrcX = 33;
+const int kBtnSrcY[2] = { 132, 150 };	// up arrow (expand), down arrow (collapse)
+
+} // End of anonymous namespace
+
+void LoLEngine::initInventoryPanel() {
+	if (_flags.use16ColorMode || _flags.useHiRes || _flags.useHiColorMode)
+		return;
+
+	_invPanelCanvasW = Screen::SCREEN_W + _screen->getSidebarWidth();
+	_invPanelCanvas = new uint8[_invPanelCanvasW * Screen::SCREEN_H]();
+	_invPanelScratch = new uint8[Screen::SCREEN_W * Screen::SCREEN_H]();
+}
+
+bool LoLEngine::invPanelLoadGfx() {
+	if (_invPanelGfxLoaded)
+		return true;
+
+	uint8 *pf = _invPanelScratch;
+	const int pw = Screen::SCREEN_W;
+	if (!_screen->loadBitmapToBuffer("PLAYFLD.CPS", pf, pw * Screen::SCREEN_H))
+		return false;
+
+	_invPanelButtons = new uint8[2 * kBtnW * kBtnH];
+	for (int b = 0; b < 2; ++b) {
+		for (int y = 0; y < kBtnH; ++y)
+			memcpy(_invPanelButtons + (b * kBtnH + y) * kBtnW, pf + (kBtnSrcY[b] + y) * pw + kBtnSrcX, kBtnW);
+	}
+
+	_invPanelGapRef = new uint8[kBtnW * kBtnH];
+	for (int y = 0; y < kBtnH; ++y)
+		memcpy(_invPanelGapRef + y * kBtnW, pf + (kBtnY + y) * pw + kBtnX, kBtnW);
+
+	// The message box fill and the dark line framing the inventory bar.
+	_invPanelColBg = pf[130 * pw + 200];
+	_invPanelColFrame = pf[178 * pw + 200];
+
+	_invPanelGfxLoaded = true;
+	return true;
+}
+
+bool LoLEngine::invPanelUiVisible() {
+	if (!_invPanelCanvas || !_sidebarActive || _sidebarFrozen || _currentControlMode || _dialogueField)
+		return false;
+	if (!_gameShapes || !_gui || _gui->_displayMenu)
+		return false;
+	if (!invPanelLoadGfx())
+		return false;
+
+	// Only while the normal play screen is up: the stone where the button
+	// goes must still be the one from PLAYFLD.CPS (not a cutscene etc.).
+	const uint8 *page0 = _screen->getCPagePtr(0);
+	for (int y = 0; y < kBtnH; ++y) {
+		if (memcmp(page0 + (kBtnY + y) * Screen::SCREEN_W + kBtnX, _invPanelGapRef + y * kBtnW, kBtnW))
+			return false;
+	}
+	return true;
+}
+
+int LoLEngine::invPanelColumns(bool wide) const {
+	return wide ? (_invPanelCanvasW - kBarX - 1) / kSlotStep : kBarSlots;
+}
+
+int LoLEngine::invPanelRight(bool wide) const {
+	return wide ? _invPanelCanvasW : kPanelRight43;
+}
+
+// Top of the panel part inside the sidebar: rows that do not reach into the
+// sidebar leave the map visible there.
+int LoLEngine::invPanelSidebarTop() const {
+	const int cols = invPanelColumns(true);
+	int top = kBarY;
+	for (int r = 1; r <= kRows; ++r) {
+		const int n = CLIP<int>(kInvSize - kBarSlots - (r - 1) * cols, 0, cols);
+		if (kBarX + n * kSlotStep + 1 > Screen::SCREEN_W)
+			top = kBarY - r * kSlotStep - 2;
+	}
+	return top;
+}
+
+void LoLEngine::invPanelUpdate() {
+	if (!_invPanelCanvas)
+		return;
+
+	const bool ui = invPanelUiVisible();
+	const bool wide = ui && _screen->isSidebarVisible();
+	const bool open = ui && _invPanelOpen;
+
+	uint32 sig = (ui ? 1 : 0) | (wide ? 2 : 0) | (open ? 4 : 0) | (_inventoryCurItem << 3);
+	if (open) {
+		for (int i = 0; i < kInvSize; ++i)
+			sig = sig * 31 + _inventory[i];
+	}
+
+	if (sig != _invPanelSig || ui != _invPanelButtonShown || open != _invPanelShown || wide != _invPanelWide) {
+		_invPanelSig = sig;
+		if (ui)
+			invPanelDraw(open, wide);
+		_screen->markGameOverlayDirty();
+		_sidebarNextUpdate = 0;	// update the part in the sidebar right away
+	}
+
+	_invPanelButtonShown = ui;
+	_invPanelShown = open;
+	_invPanelWide = wide;
+
+	Common::Rect rects[2];
+	int n = 0;
+	if (ui)
+		rects[n++] = Common::Rect(kBtnX, kBtnY, kBtnX + kBtnW, kBtnY + kBtnH);
+	if (open)
+		rects[n++] = Common::Rect(kPanelX, kPanelTop, MIN<int>(invPanelRight(wide), Screen::SCREEN_W), kBarY);
+	_screen->setGameOverlay(_invPanelCanvas, _invPanelCanvasW, rects, n);
+}
+
+void LoLEngine::invPanelDrawSlot(int x, int y, int slot) {
+	uint8 *s = _invPanelScratch;
+	const int pw = Screen::SCREEN_W;
+	for (int i = 0; i < kSlotShape; ++i)
+		memset(s + i * pw, _invPanelColBg, kSlotShape);
+
+	// Same look as the bar: every other slot is mirrored.
+	_screen->drawShapeToBuffer(s, _gameShapes[4], 0, 0, (slot & 1) ? 0 : 1);
+	if (_inventory[slot])
+		_screen->drawShapeToBuffer(s, getItemIconShapePtr(_inventory[slot]), 1, 1, 0);
+
+	const int w = MIN<int>(kSlotShape, _invPanelCanvasW - x);
+	const int h = MIN<int>(kSlotShape, kBarY - y);
+	for (int i = 0; i < h; ++i)
+		memcpy(_invPanelCanvas + (y + i) * _invPanelCanvasW + x, s + i * pw, w);
+}
+
+void LoLEngine::invPanelDraw(bool open, bool wide) {
+	const int cw = _invPanelCanvasW;
+	const uint8 *btn = _invPanelButtons + (open ? kBtnW * kBtnH : 0);
+	for (int y = 0; y < kBtnH; ++y)
+		memcpy(_invPanelCanvas + (kBtnY + y) * cw + kBtnX, btn + y * kBtnW, kBtnW);
+
+	if (!open)
+		return;
+
+	const int right = invPanelRight(wide);
+	for (int y = kPanelTop; y < kBarY; ++y) {
+		uint8 *row = _invPanelCanvas + y * cw;
+		memset(row + kPanelX, _invPanelColBg, right - kPanelX);
+		row[kPanelX] = row[right - 1] = _invPanelColFrame;
+	}
+	memset(_invPanelCanvas + kPanelTop * cw + kPanelX, _invPanelColFrame, right - kPanelX);
+
+	if (wide) {
+		// Step down where the upper rows end, so the map stays visible.
+		const int top = invPanelSidebarTop();
+		const int edge = Screen::SCREEN_W - 1;
+		for (int y = kPanelTop; y < top; ++y)
+			_invPanelCanvas[y * cw + edge] = _invPanelColFrame;
+		if (top < kBarY)
+			memset(_invPanelCanvas + top * cw + edge, _invPanelColFrame, right - edge);
+	}
+
+	// Rows grow upwards from the bar and continue where the bar ends. Upper
+	// rows are drawn first so each row's frame overlaps the one above, as in
+	// the bar.
+	const int cols = invPanelColumns(wide);
+	for (int r = kRows; r >= 1; --r) {
+		for (int c = 0; c < cols; ++c) {
+			const int idx = kBarSlots + (r - 1) * cols + c;
+			if (idx >= kInvSize)
+				break;
+			invPanelDrawSlot(kBarX + c * kSlotStep, kBarY - r * kSlotStep, (_inventoryCurItem + idx) % kInvSize);
+		}
+	}
+}
+
+void LoLEngine::invPanelPasteToSidebar(uint8 *buf, int w) {
+	if (!_invPanelShown || !_invPanelWide)
+		return;
+	for (int y = invPanelSidebarTop(); y < kBarY; ++y)
+		memcpy(buf + y * w, _invPanelCanvas + y * _invPanelCanvasW + Screen::SCREEN_W, MIN<int>(w, _invPanelCanvasW - Screen::SCREEN_W));
+}
+
+bool LoLEngine::interceptMouseDown(int x, int y, bool rightButton) {
+	if (!_invPanelButtonShown)
+		return false;
+
+	if (_screen->getSidebarWidth())
+		x -= _screen->getGameOffsetX();
+
+	if (x >= kBtnX && x < kBtnX + kBtnW && y >= kBtnY && y < kBtnY + kBtnH) {
+		if (!rightButton)
+			_invPanelOpen = !_invPanelOpen;
+		return true;
+	}
+
+	if (!_invPanelShown || x < kPanelX || x >= invPanelRight(_invPanelWide) || y < kPanelTop || y >= kBarY)
+		return false;
+	if (_invPanelWide && x >= Screen::SCREEN_W && y < invPanelSidebarTop())
+		return false;
+
+	// Inside the panel: never let the click reach the game below.
+	if (rightButton || x < kBarX)
+		return true;
+
+	const int cols = invPanelColumns(_invPanelWide);
+	const int c = (x - kBarX) / kSlotStep;
+	const int r = (kBarY - y + kSlotStep - 1) / kSlotStep;
+	if (c < cols && r >= 1 && r <= kRows) {
+		const int idx = kBarSlots + (r - 1) * cols + c;
+		if (idx < kInvSize)
+			invPanelClickSlot((_inventoryCurItem + idx) % kInvSize);
+	}
+	return true;
+}
+
+void LoLEngine::invPanelClickSlot(int slot) {
+	const Item slotItem = _inventory[slot];
+	const Item hItem = _itemInHand;
+	if (!slotItem && !hItem)
+		return;
+
+	if ((_itemsInPlay[hItem].itemPropertyIndex == 281 || _itemsInPlay[slotItem].itemPropertyIndex == 281) &&
+	        (_itemsInPlay[hItem].itemPropertyIndex == 220 || _itemsInPlay[slotItem].itemPropertyIndex == 220)) {
+		// Merge the ruby of truth, as clickedInventorySlot() does (without
+		// its animation, which is made for the bar).
+		_inventory[slot] = 0;
+		KyraEngine_v1::snd_playSoundEffect(99);
+		deleteItem(slotItem);
+		deleteItem(hItem);
+		setHandItem(0);
+		_inventory[slot] = makeItem(280, 0, 0);
+	} else {
+		setHandItem(slotItem);
+		_inventory[slot] = hItem;
+	}
+}
+
+} // End of namespace Kyra
+
+#endif // ENABLE_LOL

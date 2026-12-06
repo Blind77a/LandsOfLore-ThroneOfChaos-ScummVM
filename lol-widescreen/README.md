@@ -27,6 +27,14 @@ inventory, are planned.
   at the left and the extra space on the right shows the automap of the current
   level as you explore, with the level name, walls, doors and the party's
   position and facing. Before that the game is shown centered.
+- **Side map option.** "Side map is On/Off" in the in-game Game Controls menu
+  shows or hides the sidebar; with it off the game is shown centered in 4:3.
+- **Expandable inventory.** A new arrow button left of the inventory bar opens
+  three more rows of slots above the bar (and closes them again). In 4:3 the
+  rows are as wide as the bar; with the sidebar visible they reach into it,
+  so all 48 inventory slots are on screen at once. Items are picked up and
+  put down there exactly as in the bar. The rows continue upwards from the
+  bar, and the bar's arrows still scroll everything.
 - The full-screen automap from the inventory works as before.
 - **WASD movement.** W/S move forward/back, A/D slide left/right, Q/E turn
   left/right, in addition to the original arrow keys, Home/PgUp and numpad.
@@ -72,6 +80,10 @@ plain engine/backend code.
 - `engines/kyra/engine/lol.*`, `gui/gui_lol.cpp`, `gui/debugger.*`: hooks,
   debug commands, and a fix for a button-release assertion.
 - `engines/kyra/engine/lol.cpp`, `kyra_rpg.*`: Q/W/E/A/S/D movement keys.
+- `engines/kyra/engine/invpanel_lol.cpp` (new): expandable inventory, drawn
+  as an overlay so the game's own screen is not changed.
+- `engines/kyra/gui/gui_lol.cpp`, `resource/staticres_lol.cpp`: "Side map"
+  entry in Game Controls.
 - `backends/graphics/windowed.h`, `opengl/opengl-graphics.cpp`: aspect ratio
   correction for 200-line modes wider than 320 pixels.
 - `lol-widescreen/`: build, setup and test scripts.

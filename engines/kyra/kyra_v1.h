@@ -147,6 +147,9 @@ public:
 	// Called from Screen::updateScreen() so the engine can refresh the
 	// widescreen sidebar buffer (see Screen::setSidebarWidth).
 	virtual void updateSidebar() {}
+	// Lets the engine take a mouse click before the game sees it. x is in
+	// output pixels (the wide screen); return true to consume the click.
+	virtual bool interceptMouseDown(int x, int y, bool rightButton) { return false; }
 
 	// Converts a backend x coordinate into the 320 pixel game area (widescreen
 	// output). Returns false if the point lies outside the game area.

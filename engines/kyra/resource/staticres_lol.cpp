@@ -539,6 +539,14 @@ void GUI_LoL::initStaticData() {
 		GUI_LOL_MENU_ITEM(_gameOptions.item[row], 0xFFF4, 120, titleSkip + row * buttonStep, 80, buttonHeight, 0x42D5, 0); row++;
 		GUI_LOL_MENU_ITEM(_gameOptions.item[row], 0xFFF3, 120, titleSkip + row * buttonStep, 80, buttonHeight, 0x42D2, 0); row++;
 	}
+	// Widescreen mod: show or hide the automap sidebar.
+	if (_screen->getSidebarWidth()) {
+		GUI_LOL_MENU_ITEM(_gameOptions.item[row], 0xFFF2, 120, titleSkip + row * buttonStep, 80, buttonHeight, 0x8000, 0);
+		_gameOptions.item[row].labelString = "Side map is";
+		_gameOptions.numberOfItems++;
+		_gameOptions.height += buttonStep;
+		row++;
+	}
 	GUI_LOL_MENU_ITEM(_gameOptions.item[row], 0x4072, 104, titleSkip + row * buttonStep + 3, 96, buttonHeight, 0, _vm->_keyMap[Common::KEYCODE_ESCAPE]);
 	Button::Callback optionsMenuFunctor = BUTTON_FUNCTOR(GUI_LoL, this, &GUI_LoL::clickedOptionsMenu);
 	for (int i = 0; i < _gameOptions.numberOfItems; ++i)

@@ -109,6 +109,42 @@ Screen::Screen(KyraEngine_v1 *vm, OSystem *system, const ScreenDim *dimTable, co
 	_sidebarDirty = false;
 	_sidebarVisible = false;
 	_gameOffsX = 0;
+
+	_ovlBuf = nullptr;
+	_ovlPitch = 0;
+	_ovlCount = 0;
+	_ovlDirty = false;
+}
+
+void Screen::setGameOverlay(const uint8 *buf, int pitch, const Common::Rect *rects, int count) {
+	count = buf ? CLIP<int>(count, 0, kMaxOverlayRects) : 0;
+
+	bool same = (count == _ovlCount && buf == _ovlBuf && pitch == _ovlPitch);
+	for (int i = 0; same && i < count; ++i)
+		same = (rects[i] == _ovlRects[i]);
+	if (same)
+		return;
+
+	// Let page 0 show through again where the old overlay was.
+	for (int i = 0; i < _ovlCount; ++i)
+		addDirtyRect(_ovlRects[i].left, _ovlRects[i].top, _ovlRects[i].width(), _ovlRects[i].height());
+
+	_ovlBuf = buf;
+	_ovlPitch = pitch;
+	_ovlCount = count;
+	for (int i = 0; i < count; ++i) {
+		_ovlRects[i] = rects[i];
+		_ovlRects[i].clip(Common::Rect(0, 0, SCREEN_W, SCREEN_H));
+	}
+	_ovlDirty = true;
+}
+
+void Screen::drawShapeToBuffer(uint8 *buf, const uint8 *shapeData, int x, int y, int flags) {
+	// Page 14 is only borrowed: its pointer is restored right away.
+	uint8 *const page = _pagePtrs[14];
+	_pagePtrs[14] = buf;
+	drawShape(14, shapeData, x, y, 0, flags);
+	_pagePtrs[14] = page;
 }
 
 void Screen::setSidebarWidth(int width) {
@@ -509,7 +545,7 @@ void Screen::enableHiColorMode(bool enabled) {
 }
 
 int Screen::updateScreen() {
-	if (_sidebarW && !_debugEnabled)
+	if (!_debugEnabled)
 		_vm->updateSidebar();
 
 	int res = 0;
@@ -533,12 +569,32 @@ int Screen::updateScreen() {
 		}
 	}
 
+	// The game overlay is drawn again whenever page 0 changed below it.
+	bool ovlNeeded = false;
+	if (_ovlCount && !_debugEnabled) {
+		ovlNeeded = _ovlDirty || _forceFullUpdate;
+		for (Common::List<Common::Rect>::const_iterator i = _dirtyRects.begin(); !ovlNeeded && i != _dirtyRects.end(); ++i) {
+			for (int r = 0; r < _ovlCount && !ovlNeeded; ++r)
+				ovlNeeded = _ovlRects[r].intersects(*i);
+		}
+	}
+
 	if (_useOverlays)
 		updateDirtyRectsOvl();
 	else if (_isAmiga && _dualPaletteModeSplitY)
 		updateDirtyRectsAmiga();
 	else
 		updateDirtyRects();
+
+	if (ovlNeeded) {
+		for (int r = 0; r < _ovlCount; ++r) {
+			const Common::Rect &rc = _ovlRects[r];
+			if (!rc.isEmpty())
+				_system->copyRectToScreen(_ovlBuf + rc.top * _ovlPitch + rc.left, _ovlPitch, rc.left + _gameOffsX, rc.top + _yTransOffs, rc.width(), rc.height());
+		}
+		_ovlDirty = false;
+		needRealUpdate = true;
+	}
 
 	if (_debugEnabled) {
 		needRealUpdate = true;
