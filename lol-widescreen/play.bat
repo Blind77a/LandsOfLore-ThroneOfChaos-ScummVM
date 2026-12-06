@@ -2,11 +2,14 @@
 rem SPDX-License-Identifier: GPL-3.0-or-later
 rem Starts Lands of Lore with the widescreen build.
 rem   play.bat [path\to\game\data]
-rem Game data defaults to lol-widescreen\gamedata (see setup-gog.ps1). Settings and saves go to lol-widescreen\play.
+rem Game data defaults to the gamedata folder next to this file (see setup-gog.ps1).
+rem Settings and saves go to the play folder next to this file.
 setlocal
 set "DATA=%~1"
 if "%DATA%"=="" set "DATA=%~dp0gamedata"
-set "EXE=%~dp0..\build-lol\svm\out\scummvm.exe"
+rem Release zip: scummvm.exe is next to this file. Source tree: the local build.
+set "EXE=%~dp0scummvm.exe"
+if not exist "%EXE%" set "EXE=%~dp0..\build-lol\svm\out\scummvm.exe"
 if not exist "%EXE%" (
   echo scummvm.exe not found - run lol-widescreen/build.sh first.
   exit /b 1

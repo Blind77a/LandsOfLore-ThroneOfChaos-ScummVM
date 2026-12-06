@@ -321,6 +321,7 @@ CLAUDE.md
 
 # Lands of Lore Widescreen fork: build output, local game data, saves and test captures
 /build-lol/
+/build-lol-release/
 /lol-widescreen/gamedata/
 /lol-widescreen/play/
 /lol-widescreen/test/

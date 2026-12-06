@@ -56,6 +56,14 @@ there just like in the bar, and the bar's arrows still scroll everything.
 
 *Screenshots of the game running in this fork. Game artwork © its respective owners.*
 
+## Download
+
+Windows (64-bit) builds are on the
+[Releases page](https://github.com/Blind77a/scummvm/releases). Unzip, put your
+own game files in the `gamedata` folder (for the GOG version run
+`setup-gog.ps1`, which extracts them from GOG's disc image) and start
+`play.bat`. No game files are included.
+
 ## Game data
 
 **No game files are included in this repository, and none may be added.**
@@ -73,6 +81,9 @@ Requirements: Visual Studio 2022 or its Build Tools (C++ workload), CMake,
 Ninja, Git Bash, Python 3. From Git Bash:
 
     lol-widescreen/build.sh
+
+To make a release zip (static runtime, licenses and a source link included)
+run `lol-widescreen/package-release.sh <version>`.
 
 SDL2 is downloaded on the first build. The result is
 `build-lol/svm/out/scummvm.exe`. Start the game with `lol-widescreen/play.bat`.
