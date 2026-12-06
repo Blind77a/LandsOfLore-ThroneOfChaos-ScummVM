@@ -647,15 +647,41 @@ void LoLEngine::sidebarDrawAtlas(uint8 *buf, int w) {
 	const int maxTextW = w - kLegendTextX - 2;
 	char str[sizeof(_stringBuffer[0])];
 
-	// The closest place marker within three blocks.
-	int nearest = -1, nearestDist = 4;
-	for (int i = 0; i < numLines; ++i) {
-		if (lines[i].shape == 0xFFFF)
+	// The place behind a door next to the party (the one faced first), else
+	// the closest place marker within three blocks.
+	int nearest = -1;
+	static const int kDirX[4] = { 0, 1, 0, -1 };
+	static const int kDirY[4] = { -1, 0, 1, 0 };
+	for (int n = 0; n < 4 && nearest < 0; ++n) {
+		const int d = (_currentDirection + n) & 3;
+		const uint16 nb = calcNewBlockPosition(_currentBlock, d);
+		// Automap type 13 is what the atlas draws as a door.
+		const bool door = (_wllAutomapData[_levelBlockProperties[nb].walls[d ^ 2]] & 0x1F) == 13 || (_wllAutomapData[_levelBlockProperties[_currentBlock].walls[d]] & 0x1F) == 13;
+		if (!door)
 			continue;
-		const int d = MAX(ABS(lines[i].x - partyX), ABS(lines[i].y - partyY));
-		if (d < nearestDist) {
-			nearestDist = d;
-			nearest = i;
+		int best = 4;
+		for (int i = 0; i < numLines; ++i) {
+			if (lines[i].shape == 0xFFFF)
+				continue;
+			const int dx = lines[i].x - partyX, dy = lines[i].y - partyY;
+			const int ahead = dx * kDirX[d] + dy * kDirY[d];		// blocks in direction d
+			const int side = ABS(dx * kDirY[d] - dy * kDirX[d]);	// blocks off that line
+			if (ahead >= 1 && ahead < best && side <= 1) {
+				best = ahead;
+				nearest = i;
+			}
+		}
+	}
+	if (nearest < 0) {
+		int nearestDist = 4;
+		for (int i = 0; i < numLines; ++i) {
+			if (lines[i].shape == 0xFFFF)
+				continue;
+			const int d = MAX(ABS(lines[i].x - partyX), ABS(lines[i].y - partyY));
+			if (d < nearestDist) {
+				nearestDist = d;
+				nearest = i;
+			}
 		}
 	}
 	if (nearest >= 0) {
