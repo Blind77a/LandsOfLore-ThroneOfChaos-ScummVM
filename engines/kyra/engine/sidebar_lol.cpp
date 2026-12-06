@@ -104,7 +104,8 @@ const int kParchW = 200;
 const int kParchH = 170;
 
 // Zoom button in the card's bottom right corner: a magnifying glass with a
-// white lens and a plus (zoom in) or a minus (back to the legend layout).
+// white lens and a plus (expand the card over the whole sidebar) or a minus
+// (back to the layout with the legend).
 const int kZoomBtnSize = 11;
 const char *const kZoomGlyph[9] = {
 	"..XXX....",
@@ -512,22 +513,16 @@ void LoLEngine::sidebarDrawAtlas(uint8 *buf, int w) {
 	const int py0 = kAtlasOrgY + minY * kAtlasCellH - 4, py1 = kAtlasOrgY + (maxY + 1) * kAtlasCellH + 4;
 	const int pcx = kAtlasOrgX + partyX * kAtlasCellW + kAtlasCellW / 2;
 	const int pcy = kAtlasOrgY + partyY * kAtlasCellH + kAtlasCellH / 2;
-	// Zoomed, the map is magnified: 2x (following the party if the explored
-	// area does not fit), or 3x when the whole area fits at that size.
-	int scale = zoomed ? 2 : 1;
-	if (zoomed && (px1 - px0) * 3 <= cardW && (py1 - py0) * 3 <= cardH)
-		scale = 3;
-	const int viewW = cardW / scale, viewH = cardH / scale;
-	int cropX = (px1 - px0 <= viewW) ? (px0 + px1 - viewW) / 2 : CLIP(pcx - viewW / 2, px0, px1 - viewW);
-	int cropY = (py1 - py0 <= viewH) ? (py0 + py1 - viewH) / 2 : CLIP(pcy - viewH / 2, py0, py1 - viewH);
-	cropX = CLIP(cropX, 0, sw - viewW);
-	cropY = CLIP(cropY, 0, h - viewH);
+	int cropX = (px1 - px0 <= cardW) ? (px0 + px1 - cardW) / 2 : CLIP(pcx - cardW / 2, px0, px1 - cardW);
+	int cropY = (py1 - py0 <= cardH) ? (py0 + py1 - cardH) / 2 : CLIP(pcy - cardH / 2, py0, py1 - cardH);
+	cropX = CLIP(cropX, 0, sw - cardW);
+	cropY = CLIP(cropY, 0, h - cardH);
 
 	for (int y = 0; y < cardH; ++y) {
-		const uint8 *src = s + (cropY + MIN(y / scale, viewH - 1)) * sw + cropX;
+		const uint8 *src = s + (cropY + y) * sw + cropX;
 		uint8 *dst = buf + (cardY + y) * w + cardX;
 		for (int x = 0; x < cardW; ++x)
-			dst[x] = _sidebarParchRemap[src[MIN(x / scale, viewW - 1)]];
+			dst[x] = _sidebarParchRemap[src[x]];
 	}
 	sidebarFill(buf, w, cardX - 1, cardY - 1, cardW + 2, 1, col[kColWall]);
 	sidebarFill(buf, w, cardX - 1, cardY + cardH, cardW + 2, 1, col[kColWall]);
@@ -537,12 +532,12 @@ void LoLEngine::sidebarDrawAtlas(uint8 *buf, int w) {
 	// Party: the atlas cursor shape, in a solid color (the atlas cycles it).
 	memset(s, 0, sw * 20);
 	_screen->drawShapeToBuffer(s, _sidebarAtlasShapes[48 + (_currentDirection & 3)], 2, 2, 0);
-	const int curX = (kAtlasOrgX + partyX * kAtlasCellW - 3 - cropX - 2) * scale + cardX;
-	const int curY = (kAtlasOrgY + partyY * kAtlasCellH - 2 - cropY - 2) * scale + cardY;
-	for (int y = 0; y < 20 * scale; ++y) {
-		for (int x = 0; x < 20 * scale; ++x) {
+	const int curX = kAtlasOrgX + partyX * kAtlasCellW - 3 - cropX + cardX - 2;
+	const int curY = kAtlasOrgY + partyY * kAtlasCellH - 2 - cropY + cardY - 2;
+	for (int y = 0; y < 20; ++y) {
+		for (int x = 0; x < 20; ++x) {
 			const int dx = curX + x, dy = curY + y;
-			if (s[(y / scale) * sw + x / scale] && dx >= cardX && dx < cardX + cardW && dy >= cardY && dy < cardY + cardH)
+			if (s[y * sw + x] && dx >= cardX && dx < cardX + cardW && dy >= cardY && dy < cardY + cardH)
 				buf[dy * w + dx] = col[kColBackground];
 		}
 	}

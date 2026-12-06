@@ -31,9 +31,9 @@ It also adds quality-of-life changes, starting with an expandable inventory.
   facing, a "Near:" line naming the closest landmark (or the shop behind the
   door you stand at), and the atlas legend for the level. It follows the party
   on large levels.
-- **Zoom button:** the magnifying glass in the map card's corner enlarges the
-  map (2x, or 3x if the explored area fits) to fill the whole sidebar; click
-  it again to get the legend back.
+- **Expand button:** the magnifying glass in the map card's corner grows the
+  card over the whole sidebar, showing more of the level at the same scale;
+  click it again to get the legend back.
 - **Level name** shown at the top of the sidebar, in the game's own font.
 - **Stable map colors:** the map only uses palette entries of the game's
   interface, so dialogue and shop scenes no longer recolor it.

@@ -30,9 +30,9 @@ with an expandable inventory.
   Magic Atlas page, on a flat yellow parchment card, with its colored place
   markers, doors, niches and levers, a "Near:" line naming the closest
   landmark, and the atlas legend.
-- **Zoom button.** The magnifying glass in the corner of the map card enlarges
-  the map to fill the sidebar (2x, following the party, or 3x when the
-  explored area fits); click it again for the normal view with the legend.
+- **Expand button.** The magnifying glass in the corner of the map card grows
+  the card over the whole sidebar, showing more of the level at the same
+  scale; click it again for the normal view with the legend.
 - **Side map option.** "Side map is On/Off" in the in-game Game Controls menu
   shows or hides the sidebar; with it off the game is shown centered in 4:3.
 - **Expandable inventory.** A new arrow button left of the inventory bar opens
