@@ -95,8 +95,8 @@ cp "$DEPS/zlib-$ZLIB_VER/LICENSE" "$STAGE/licenses/zlib-LICENSE.txt"
 
 COMMIT="$(git -C "$REPO" rev-parse HEAD)"
 cat > "$STAGE/README.txt" <<EOF
-Lands of Lore Widescreen $VER - an unofficial ScummVM fork
-==========================================================
+Lands of Lore: The Throne of Chaos Widescreen $VER - an unofficial ScummVM fork
+===============================================================================
 
 16:9 output with an always-visible automap, an expandable inventory and
 WASD movement for Lands of Lore: The Throne of Chaos (DOS, 256 colors).

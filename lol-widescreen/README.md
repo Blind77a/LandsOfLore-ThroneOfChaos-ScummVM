@@ -1,4 +1,4 @@
-# Lands of Lore Widescreen (ScummVM fork)
+# Lands of Lore: The Throne of Chaos Widescreen (ScummVM fork)
 
 An unofficial fork of [ScummVM](https://www.scummvm.org) that adds a 16:9 mode
 with an always-visible automap to *Lands of Lore: The Throne of Chaos*
@@ -7,7 +7,7 @@ with an always-visible automap to *Lands of Lore: The Throne of Chaos*
 This is **not** an official ScummVM release and is not endorsed by the ScummVM
 team. Bugs found with this build should be reported here, not to ScummVM.
 
-![Lands of Lore in 16:9 with the live automap sidebar](screenshots/widescreen.png)
+![Lands of Lore: The Throne of Chaos in 16:9 with the live automap sidebar](screenshots/widescreen.png)
 
 *Screenshot of the game running in this fork. Game artwork © its respective owners.*
 

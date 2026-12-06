@@ -1,6 +1,6 @@
 @echo off
 rem SPDX-License-Identifier: GPL-3.0-or-later
-rem Starts Lands of Lore with the widescreen build.
+rem Starts Lands of Lore: The Throne of Chaos with the widescreen build.
 rem   play.bat [path\to\game\data]
 rem Game data defaults to the gamedata folder next to this file (see setup-gog.ps1).
 rem Settings and saves go to the play folder next to this file.
