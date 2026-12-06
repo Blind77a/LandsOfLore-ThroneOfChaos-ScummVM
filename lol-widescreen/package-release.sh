@@ -76,7 +76,7 @@ STAGE="$BUILD/$NAME"
 rm -rf "$STAGE" "$BUILD/$NAME.zip"
 mkdir -p "$STAGE/licenses"
 cp out/scummvm.exe "$SDL/lib/x64/SDL2.dll" "$STAGE/"
-cp "$HERE/play.bat" "$HERE/setup-gog.ps1" "$STAGE/"
+cp "$HERE/play.bat" "$HERE/playlastsave.bat" "$HERE/setup-gog.ps1" "$STAGE/"
 # The fork README without its screenshots (they are not part of the package).
 python - "$HERE/README.md" "$STAGE/README-fork.md" <<'PY2'
 import sys
@@ -111,6 +111,7 @@ Quick start
    (needs 7-Zip); it extracts the files from GOG's disc image.
    Or start play.bat with your data folder: play.bat "C:\\path\\to\\data"
 2. Run play.bat. Settings and saves go to the "play" folder next to it.
+   playlastsave.bat continues from your most recent save.
 
 Features, options and controls: README-fork.md
 

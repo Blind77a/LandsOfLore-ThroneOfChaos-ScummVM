@@ -25,4 +25,4 @@ findstr /b /c:"[lol]" "%INI%" >nul 2>&1 && goto run
 >>"%INI%" echo gameid=lol
 >>"%INI%" echo path=%DATA%
 :run
-"%EXE%" --config="%INI%" --savepath="%~dp0play\saves" --path="%DATA%" --aspect-ratio --gfx-mode=opengl --stretch-mode=fit --fullscreen lol
+"%EXE%" --config="%INI%" --savepath="%~dp0play\saves" --path="%DATA%" --aspect-ratio --gfx-mode=opengl --stretch-mode=fit --fullscreen %LOL_EXTRA_ARGS% lol
