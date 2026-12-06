@@ -1,6 +1,6 @@
-# Lands of Lore: The Throne of Chaos Widescreen — an unofficial ScummVM fork
+# Lands of Lore: The Throne of Chaos (1993) Widescreen — an unofficial ScummVM fork
 
-![Lands of Lore: The Throne of Chaos in 16:9 with the live automap sidebar](lol-widescreen/screenshots/widescreen.png)
+![Lands of Lore: The Throne of Chaos (1993) in 16:9 with the live automap sidebar](lol-widescreen/screenshots/widescreen.png)
 
 *Screenshot of the game running in this fork. Game artwork © its respective owners.*
 

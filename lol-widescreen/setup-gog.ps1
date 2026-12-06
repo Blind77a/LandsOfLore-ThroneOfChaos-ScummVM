@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Prepares the game data from your own GOG copy of Lands of Lore: The Throne of Chaos.
+# Prepares the game data from your own GOG copy of Lands of Lore: The Throne of Chaos (1993).
 # GOG ships the CD as a disc image (GAME.DAT); ScummVM needs the plain files.
 #   powershell -ExecutionPolicy Bypass -File setup-gog.ps1 [-GogDir <install dir>] [-Out <data dir>]
 # Requires 7-Zip. No game files are part of this repository.
