@@ -96,7 +96,10 @@ bool LoLEngine::invPanelLoadGfx() {
 }
 
 bool LoLEngine::invPanelUiVisible() {
-	if (!_invPanelCanvas || !_sidebarActive || _sidebarFrozen || _currentControlMode || _dialogueField)
+	// Not checked: _dialogueField. Talk scenes such as Marina's shop keep it
+	// set the whole time while the inventory stays usable; prompt buttons
+	// close the panel themselves (setupDialogueButtons).
+	if (!_invPanelCanvas || !_sidebarActive || _sidebarFrozen || _currentControlMode)
 		return false;
 	if (!_gameShapes || !_gui || _gui->_displayMenu)
 		return false;
