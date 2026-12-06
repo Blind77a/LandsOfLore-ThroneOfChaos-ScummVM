@@ -145,14 +145,6 @@ void LoLEngine::invPanelUpdate() {
 	if (!_invPanelCanvas)
 		return;
 
-	// In a shop or other scene (movement buttons disabled) taking an item
-	// can start a prompt (e.g. selling it) under the panel: close the panel.
-	if (_itemInHand != _invPanelLastHandItem) {
-		if (_itemInHand && _floatingCursorControl)
-			_invPanelOpen = false;
-		_invPanelLastHandItem = _itemInHand;
-	}
-
 	const bool ui = invPanelUiVisible();
 	const bool wide = ui && _screen->isSidebarVisible();
 	const bool open = ui && _invPanelOpen;

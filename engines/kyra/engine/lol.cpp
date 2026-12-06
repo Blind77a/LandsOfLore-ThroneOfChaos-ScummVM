@@ -222,7 +222,6 @@ LoLEngine::LoLEngine(OSystem *system, const GameFlags &flags) : KyraRpgEngine(sy
 	_sidebarLegendLevel = -1;
 	_invPanelOpen = _invPanelButtonShown = _invPanelShown = _invPanelWide = _invPanelGfxLoaded = false;
 	_invPanelSig = 0;
-	_invPanelLastHandItem = 0;
 	_invPanelCanvasW = 0;
 	_invPanelCanvas = _invPanelScratch = _invPanelButtons = _invPanelGapRef = nullptr;
 	_invPanelColBg = _invPanelColFrame = _invPanelColLine = 0;
@@ -2051,6 +2050,10 @@ int LoLEngine::playCharacterScriptChat(int charId, int mode, int restorePortrait
 }
 
 void LoLEngine::setupDialogueButtons(int numStr, const char *s1, const char *s2, const char *s3) {
+	// Widescreen mod: the prompt (e.g. a shop's sell offer) is shown in the
+	// message area, which the expanded inventory panel would cover.
+	_invPanelOpen = false;
+
 	screen()->setScreenDim(5);
 	assert(numStr);
 

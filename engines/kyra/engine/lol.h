@@ -1362,7 +1362,6 @@ private:
 	bool _invPanelWide;		// panel extends into the sidebar
 	bool _invPanelGfxLoaded;
 	uint32 _invPanelSig;
-	Item _invPanelLastHandItem;
 	int _invPanelCanvasW;
 	uint8 *_invPanelCanvas;		// (320 + sidebar width) x 200
 	uint8 *_invPanelScratch;	// 320 x 200, for drawing shapes
