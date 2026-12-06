@@ -10,5 +10,7 @@ if not exist "%VCVARS64%" (
   echo Visual Studio C++ build tools not found. Set VCVARS64 to vcvars64.bat.
   exit /b 1
 )
+rem vcvars64.bat itself looks for vswhere.exe on PATH.
+set "PATH=%PATH%;%ProgramFiles(x86)%\Microsoft Visual Studio\Installer"
 call "%VCVARS64%" >nul
 %*
