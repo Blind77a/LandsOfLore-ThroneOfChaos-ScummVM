@@ -12,4 +12,14 @@ if not exist "%EXE%" (
   exit /b 1
 )
 if not exist "%~dp0play\saves" mkdir "%~dp0play\saves"
-"%EXE%" --config="%~dp0play\scummvm.ini" --savepath="%~dp0play\saves" --path="%DATA%" --aspect-ratio --gfx-mode=opengl --stretch-mode=fit --fullscreen kyra:lol
+set "INI=%~dp0play\scummvm.ini"
+rem Register the game under a fixed target name. A game started as kyra:lol is
+rem only temporary, and ScummVM then never saves its in-game options.
+findstr /b /c:"[lol]" "%INI%" >nul 2>&1 && goto run
+>>"%INI%" echo.
+>>"%INI%" echo [lol]
+>>"%INI%" echo engineid=kyra
+>>"%INI%" echo gameid=lol
+>>"%INI%" echo path=%DATA%
+:run
+"%EXE%" --config="%INI%" --savepath="%~dp0play\saves" --path="%DATA%" --aspect-ratio --gfx-mode=opengl --stretch-mode=fit --fullscreen lol
