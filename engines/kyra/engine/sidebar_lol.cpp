@@ -643,6 +643,11 @@ void LoLEngine::sidebarDrawAtlas(uint8 *buf, int w) {
 		}
 	}
 
+	// The wide inventory panel covers the area below the card: leave plain
+	// stone there instead of pieces of the legend.
+	if (_invPanelShown && _invPanelWide)
+		return;
+
 	const Screen::FontId font = _screen->getTextWidthForFont("A", Screen::FID_CRED6_FNT) ? Screen::FID_CRED6_FNT : Screen::FID_6_FNT;
 	const int maxTextW = w - kLegendTextX - 2;
 	char str[sizeof(_stringBuffer[0])];
