@@ -55,6 +55,9 @@ Ninja, Git Bash, Python 3. From Git Bash:
 
 SDL2 is downloaded on the first build. The result is
 `build-lol/svm/out/scummvm.exe`. Start the game with `lol-widescreen/play.bat`.
+It registers the game as the target `lol` in `lol-widescreen/play/scummvm.ini`
+on first start, so in-game options (text, difficulty and so on) are kept
+between sessions.
 
 Other platforms can use ScummVM's normal `./configure && make`; the changes are
 plain engine/backend code.

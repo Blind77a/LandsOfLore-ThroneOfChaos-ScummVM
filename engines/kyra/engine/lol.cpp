@@ -206,7 +206,7 @@ LoLEngine::LoLEngine(OSystem *system, const GameFlags &flags) : KyraRpgEngine(sy
 
 	_sidebarActive = _sidebarFrozen = false;
 	_sidebarNextUpdate = 0;
-	_sidebarPalSig = 0xFFFFFFFF;
+	_sidebarColorsPicked = false;
 	memset(_sidebarColors, 0, sizeof(_sidebarColors));
 	_sidebarTmp = nullptr;
 	_sidebarBg = nullptr;

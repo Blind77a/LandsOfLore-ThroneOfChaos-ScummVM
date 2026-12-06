@@ -22,6 +22,8 @@ Further quality-of-life improvements (starting with the inventory) are planned.
   facing. It zooms in while the explored area is small and follows the party on
   large levels.
 - **Level name** shown at the top of the sidebar, in the game's own font.
+- **Stable map colors:** the map only uses palette entries of the game's
+  interface, so dialogue and shop scenes no longer recolor it.
 - **Matching look:** the sidebar background is built at runtime from the game's
   own stone interface art, so it blends with the original screen.
 - **Centered 4:3 view** until the map becomes available in the story.

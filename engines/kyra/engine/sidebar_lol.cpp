@@ -39,8 +39,15 @@ const int kCellW = 6;
 const int kCellH = 5;
 const int kMapTop = 20;
 
-// Colors we want, as 8-bit RGB. Actual palette indices are picked from the
-// game's current target palette so the sidebar fades together with the game.
+// The 3D view inside PLAYFLD.CPS; everything else is interface.
+const int kViewX = 112;
+const int kViewW = 176;
+const int kViewH = 120;
+
+// Colors we want, as 8-bit RGB. Palette indices are picked once, only among
+// the entries the game's interface image uses: cutscenes and dialogue scenes
+// replace other parts of the palette, but the interface colors stay the same.
+// The sidebar still fades together with the game.
 enum {
 	kColBackground = 0,
 	kColFrame,
@@ -95,22 +102,34 @@ bool LoLEngine::sidebarWallFeature(uint8 wall) const {
 	return (_wllAutomapData[wall] & 0x1F) != 0x1F;
 }
 
-void LoLEngine::sidebarPickColors() {
+void LoLEngine::sidebarPickColors(const uint8 *uiImage) {
 	const Palette &pal = _screen->getPalette(0);
 	const int numColors = MIN(pal.getNumColors(), 256);
 
-	uint32 sig = 0;
-	for (int i = 0; i < numColors * 3; ++i)
-		sig = sig * 31 + pal[i];
-
-	if (sig == _sidebarPalSig)
-		return;
-	_sidebarPalSig = sig;
+	// Candidate entries: those used by the interface outside the 3D view.
+	bool candidate[256];
+	memset(candidate, uiImage ? 0 : 1, sizeof(candidate));
+	if (uiImage) {
+		for (int y = 0; y < Screen::SCREEN_H; ++y) {
+			for (int x = 0; x < Screen::SCREEN_W; ++x) {
+				if (y < kViewH && x >= kViewX && x < kViewX + kViewW)
+					continue;
+				candidate[uiImage[y * Screen::SCREEN_W + x]] = true;
+			}
+		}
+		// The message line colors (TextDisplayer_LoL::printMessage) are
+		// interface colors too, and give a proper red for the party marker.
+		static const uint8 kMessageColors[] = { 0xFE, 0xA2, 0x84, 0x97, 0x9F };
+		for (int i = 0; i < ARRAYSIZE(kMessageColors); ++i)
+			candidate[kMessageColors[i]] = true;
+	}
 
 	for (int c = 0; c < kColCount; ++c) {
 		int best = 0;
 		int bestDist = 0x7FFFFFFF;
 		for (int i = 0; i < numColors; ++i) {
+			if (!candidate[i])
+				continue;
 			// Palette entries are 6-bit VGA values.
 			int r = (pal[i * 3 + 0] * 255) / 63 - kWantedColors[c][0];
 			int g = (pal[i * 3 + 1] * 255) / 63 - kWantedColors[c][1];
@@ -123,6 +142,7 @@ void LoLEngine::sidebarPickColors() {
 		}
 		_sidebarColors[c] = best;
 	}
+	_sidebarColorsPicked = true;
 }
 
 void LoLEngine::sidebarFill(uint8 *buf, int pitch, int x, int y, int w, int h, uint8 col) {
@@ -279,7 +299,8 @@ void LoLEngine::updateSidebar() {
 	if (!_sidebarBg)
 		sidebarBuildBackground(w);
 
-	sidebarPickColors();
+	if (!_sidebarColorsPicked)
+		sidebarPickColors(nullptr);
 	memset(_sidebarTmp, _sidebarColors[kColBackground], w * Screen::SCREEN_H);
 	sidebarDrawMap(_sidebarTmp, w);
 
@@ -298,6 +319,7 @@ void LoLEngine::sidebarBuildBackground(int w) {
 		return;
 	}
 
+	sidebarPickColors(pf);
 	_sidebarBg = new uint8[w * h]();
 
 	const int step = kStoneH - kBgFadeRows;
@@ -325,7 +347,7 @@ void LoLEngine::initSidebar() {
 	_sidebarActive = false;
 	_sidebarFrozen = false;
 	_sidebarNextUpdate = 0;
-	_sidebarPalSig = 0xFFFFFFFF;
+	_sidebarColorsPicked = false;
 	memset(_sidebarColors, 0, sizeof(_sidebarColors));
 	delete[] _sidebarTmp;
 	_sidebarTmp = nullptr;

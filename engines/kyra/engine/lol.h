@@ -1299,7 +1299,7 @@ public:
 private:
 	enum { kSidebarWidth = 108 };	// 320 + 108 = 428x200, ~16:9 with aspect correction
 	void initSidebar();
-	void sidebarPickColors();
+	void sidebarPickColors(const uint8 *uiImage);
 	void sidebarBuildBackground(int w);
 	void sidebarDrawMap(uint8 *buf, int w);
 	void sidebarFill(uint8 *buf, int pitch, int x, int y, int w, int h, uint8 col);
@@ -1309,7 +1309,7 @@ private:
 	bool _sidebarActive;	// party is in the game world
 	bool _sidebarFrozen;	// full-screen automap is open (level data may be swapped)
 	uint32 _sidebarNextUpdate;
-	uint32 _sidebarPalSig;
+	bool _sidebarColorsPicked;
 	uint8 _sidebarColors[8];
 	uint8 *_sidebarTmp;
 	uint8 *_sidebarBg;
