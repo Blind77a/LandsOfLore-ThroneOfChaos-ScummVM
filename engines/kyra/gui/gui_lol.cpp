@@ -783,6 +783,7 @@ void LoLEngine::gui_updateInput() {
 
 	if (inputFlag == _keyMap[Common::KEYCODE_SPACE] || inputFlag == _keyMap[Common::KEYCODE_RETURN]) {
 		snd_stopSpeech(true);
+		combatPauseResume();
 	} else if (inputFlag == _keyMap[Common::KEYCODE_SLASH]) {
 		if (_weaponsDisabled || _availableSpells[1] == -1)
 			return;
@@ -952,6 +953,7 @@ int LoLEngine::clickedUpArrow(Button *button) {
 	if (button->arg && !_floatingCursorsEnabled)
 		return 0;
 
+	combatPauseResume();
 	moveParty(_currentDirection, ((button->flags2 & 0x1080) == 0x1080) ? 1 : 0, 0, _flags.isTalkie ? 80 : 78);
 
 	return 1;
@@ -961,6 +963,7 @@ int LoLEngine::clickedDownArrow(Button *button) {
 	if (button->arg && !_floatingCursorsEnabled)
 		return 0;
 
+	combatPauseResume();
 	moveParty(_currentDirection ^ 2, 0, 1, _flags.isTalkie ? 83 : 81);
 
 	return 1;
@@ -970,6 +973,7 @@ int LoLEngine::clickedLeftArrow(Button *button) {
 	if (button->arg && !_floatingCursorsEnabled)
 		return 0;
 
+	combatPauseResume();
 	moveParty((_currentDirection - 1) & 3, ((button->flags2 & 0x1080) == 0x1080) ? 1 : 0, 2, _flags.isTalkie ? 82 : 80);
 
 	return 1;
@@ -979,6 +983,7 @@ int LoLEngine::clickedRightArrow(Button *button) {
 	if (button->arg && !_floatingCursorsEnabled)
 		return 0;
 
+	combatPauseResume();
 	moveParty((_currentDirection + 1) & 3, ((button->flags2 & 0x1080) == 0x1080) ? 1 : 0, 3, _flags.isTalkie ? 84 : 82);
 
 	return 1;

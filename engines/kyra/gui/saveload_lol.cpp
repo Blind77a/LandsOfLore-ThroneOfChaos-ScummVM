@@ -35,6 +35,9 @@ namespace Kyra {
 Common::Error LoLEngine::loadGameState(int slot) {
 	const uint16 *cdf[] = { _charDefsMan, _charDefsWoman, _charDefsKieran, _charDefsMan, _charDefsAkshel };
 
+	combatPauseResume();
+	_combatPauseInFight = false;
+
 	const char *fileName = getSavegameFilename(slot);
 
 	SaveHeader header;

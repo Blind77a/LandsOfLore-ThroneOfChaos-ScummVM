@@ -96,6 +96,7 @@ MODULE_OBJS += \
 	engine/scene_lol.o \
 	engine/sidebar_lol.o \
 	engine/invpanel_lol.o \
+	engine/combatpause_lol.o \
 	engine/sprites_lol.o \
 	engine/timer_lol.o \
 	graphics/screen_lol.o \

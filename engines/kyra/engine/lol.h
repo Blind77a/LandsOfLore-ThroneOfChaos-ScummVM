@@ -1351,6 +1351,7 @@ private:
 	int invPanelSidebarTop() const;
 	void invPanelUpdate();
 	void invPanelDraw(bool open, bool wide);
+	void invPanelDrawButtons(bool open);
 	void invPanelDrawSlot(int x, int y, int slot);
 	void invPanelClickSlot(int slot);
 	void invPanelPasteToSidebar(uint8 *buf, int w);
@@ -1364,9 +1365,24 @@ private:
 	int _invPanelCanvasW;
 	uint8 *_invPanelCanvas;		// (320 + sidebar width) x 200
 	uint8 *_invPanelScratch;	// 320 x 200, for drawing shapes
-	uint8 *_invPanelButtons;	// expand / collapse button images
 	uint8 *_invPanelGapRef;		// PLAYFLD.CPS pixels under the button
 	uint8 _invPanelColBg, _invPanelColFrame, _invPanelColLine;
+	uint8 _invPanelColArrow[5];
+
+	// combat pause (combatpause_lol.cpp)
+	int combatPauseButtonState() const;
+	void combatPauseToggle();
+	uint8 combatPauseReadyMask() const;
+	bool combatPauseInCombat() const;
+	void combatPauseSet(bool paused);
+	void combatPauseUpdate();
+	void combatPauseResume();
+
+	bool _combatPauseEnabled;	// button on, saved as lol_combat_pause
+	bool _combatPaused;		// game timers held right now
+	bool _combatPauseInFight;	// last update saw a fight
+	bool _combatPauseActed;		// someone acted during this pause
+	uint8 _combatPauseReady;	// last ready mask
 
 	uint8 _currentMapLevel;
 	uint8 *_mapOverlay;

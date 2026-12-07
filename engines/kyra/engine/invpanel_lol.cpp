@@ -21,7 +21,8 @@
 
 
 // Widescreen mod: expandable inventory. A button left of the inventory bar
-// opens three more rows of inventory slots above the bar. They are drawn as
+// opens three more rows of inventory slots above the bar; the combat pause
+// button (combatpause_lol.cpp) sits below it. They are drawn as
 // an overlay, so the game's own screen below is never changed. With the
 // sidebar visible the rows reach into it and show the whole inventory.
 
@@ -46,15 +47,24 @@ const int kPanelX = 85;				// left edge of the bar's scroll arrow
 const int kPanelTop = kBarY - kRows * kSlotStep - 2;
 const int kPanelRight43 = 317;		// right edge of the bar's other scroll arrow
 
-// The expand button sits in the empty stone gap between the rest button and
-// the inventory bar. Its images are the "forward" / "back" buttons of the
-// movement pad in PLAYFLD.CPS.
-const int kBtnX = 59;
-const int kBtnY = 180;
-const int kBtnW = 21;
-const int kBtnH = 18;
-const int kBtnSrcX = 33;
-const int kBtnSrcY[2] = { 132, 150 };	// up arrow (expand), down arrow (collapse)
+// Two small buttons stacked against the left end of the inventory bar,
+// sharing its black frame: expand / collapse on top, combat pause below.
+const int kBtnX = 73;				// left frame line
+const int kBtnY = 179;				// top frame line, level with the bar's
+const int kBtnW = 12;				// up to the bar's own frame at x 85
+const int kBtnH = Screen::SCREEN_H - kBtnY;
+const int kBtnSplit = 189;			// frame line between the two buttons
+
+// 9x7 arrow: 1 rim, 2 fill.
+const char *const kArrow[] = {
+	"....1....",
+	"...121...",
+	"..12221..",
+	".1222221.",
+	"111222111",
+	"..12221..",
+	"..11111.."
+};
 
 } // End of anonymous namespace
 
@@ -76,11 +86,13 @@ bool LoLEngine::invPanelLoadGfx() {
 	if (!_screen->loadBitmapToBuffer("PLAYFLD.CPS", pf, pw * Screen::SCREEN_H))
 		return false;
 
-	_invPanelButtons = new uint8[2 * kBtnW * kBtnH];
-	for (int b = 0; b < 2; ++b) {
-		for (int y = 0; y < kBtnH; ++y)
-			memcpy(_invPanelButtons + (b * kBtnH + y) * kBtnW, pf + (kBtnSrcY[b] + y) * pw + kBtnSrcX, kBtnW);
-	}
+	// Colors of the movement pad's "forward" arrow: gold rim, light gold,
+	// dark blue fill, black, darkest red.
+	_invPanelColArrow[0] = pf[141 * pw + 37];
+	_invPanelColArrow[1] = pf[143 * pw + 38];
+	_invPanelColArrow[2] = pf[140 * pw + 40];
+	_invPanelColArrow[3] = pf[131 * pw + 40];
+	_invPanelColArrow[4] = pf[148 * pw + 40];
 
 	_invPanelGapRef = new uint8[kBtnW * kBtnH];
 	for (int y = 0; y < kBtnH; ++y)
@@ -152,7 +164,7 @@ void LoLEngine::invPanelUpdate() {
 	const bool wide = ui && _screen->isSidebarVisible();
 	const bool open = ui && _invPanelOpen;
 
-	uint32 sig = (ui ? 1 : 0) | (wide ? 2 : 0) | (open ? 4 : 0) | (_inventoryCurItem << 3);
+	uint32 sig = (ui ? 1 : 0) | (wide ? 2 : 0) | (open ? 4 : 0) | (combatPauseButtonState() << 3) | (_inventoryCurItem << 5);
 	if (open) {
 		for (int i = 0; i < kInvSize; ++i)
 			sig = sig * 31 + _inventory[i];
@@ -170,7 +182,7 @@ void LoLEngine::invPanelUpdate() {
 	_invPanelShown = open;
 	_invPanelWide = wide;
 
-	Common::Rect rects[3];
+	Common::Rect rects[Screen::kMaxOverlayRects];
 	int n = 0;
 	if (ui)
 		rects[n++] = Common::Rect(kBtnX, kBtnY, kBtnX + kBtnW, kBtnY + kBtnH);
@@ -198,11 +210,56 @@ void LoLEngine::invPanelDrawSlot(int x, int y, int slot) {
 		memcpy(_invPanelCanvas + (y + i) * _invPanelCanvasW + x, s + i * pw, w);
 }
 
+void LoLEngine::invPanelDrawButtons(bool open) {
+	const int cw = _invPanelCanvasW;
+	const uint8 *c = _invPanelColArrow;
+
+	// Red stone from an inventory slot shape, framed in black.
+	uint8 *s = _invPanelScratch;
+	const int pw = Screen::SCREEN_W;
+	for (int i = 0; i < kSlotShape; ++i)
+		memset(s + i * pw, _invPanelColBg, kSlotShape);
+	_screen->drawShapeToBuffer(s, _gameShapes[4], 0, 0, 0);
+	for (int y = 0; y < kBtnH; ++y) {
+		uint8 *row = _invPanelCanvas + (kBtnY + y) * cw + kBtnX;
+		const int sy = (kBtnY + y < kBtnSplit) ? y : y - (kBtnSplit - kBtnY);
+		memcpy(row, s + MIN(sy, kSlotShape - 1) * pw, kBtnW);
+		row[0] = c[3];
+		if (y == 0 || kBtnY + y == kBtnSplit)
+			memset(row, c[3], kBtnW);
+	}
+
+	// Expand: up arrow, collapse: down arrow.
+	for (int y = 0; y < 7; ++y) {
+		const char *line = kArrow[open ? 6 - y : y];
+		uint8 *row = _invPanelCanvas + (kBtnY + 2 + y) * cw + kBtnX + 2;
+		for (int x = 0; x < 9; ++x) {
+			if (line[x] != '.')
+				row[x] = (line[x] == '1') ? c[0] : c[2];
+		}
+	}
+
+	// Combat pause bars: dark when off, blue with a gold rim when on, gold
+	// while the game is held.
+	const int state = combatPauseButtonState();
+	const uint8 rim = state ? c[0] : c[3];
+	const uint8 fill = (state == 2) ? c[1] : (state ? c[2] : c[4]);
+	const int top = kBtnSplit + 2, bottom = Screen::SCREEN_H - 2;
+	for (int b = 0; b < 2; ++b) {
+		const int l = kBtnX + (b ? 7 : 3), r = l + 2;
+		for (int y = top; y <= bottom; ++y) {
+			uint8 *row = _invPanelCanvas + y * cw;
+			for (int x = l; x <= r; ++x)
+				row[x] = (x == l || x == r || y == top || y == bottom) ? rim : fill;
+			row[r + 1] = c[3];
+		}
+		memset(_invPanelCanvas + (bottom + 1) * cw + l + 1, c[3], 3);
+	}
+}
+
 void LoLEngine::invPanelDraw(bool open, bool wide) {
 	const int cw = _invPanelCanvasW;
-	const uint8 *btn = _invPanelButtons + (open ? kBtnW * kBtnH : 0);
-	for (int y = 0; y < kBtnH; ++y)
-		memcpy(_invPanelCanvas + (kBtnY + y) * cw + kBtnX, btn + y * kBtnW, kBtnW);
+	invPanelDrawButtons(open);
 
 	if (!open)
 		return;
@@ -272,8 +329,12 @@ bool LoLEngine::interceptMouseDown(int x, int y, bool rightButton) {
 		x -= _screen->getGameOffsetX();
 
 	if (x >= kBtnX && x < kBtnX + kBtnW && y >= kBtnY && y < kBtnY + kBtnH) {
-		if (!rightButton)
-			_invPanelOpen = !_invPanelOpen;
+		if (!rightButton) {
+			if (y < kBtnSplit)
+				_invPanelOpen = !_invPanelOpen;
+			else
+				combatPauseToggle();
+		}
 		return true;
 	}
 

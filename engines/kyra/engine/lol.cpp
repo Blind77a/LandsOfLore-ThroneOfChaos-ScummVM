@@ -223,8 +223,11 @@ LoLEngine::LoLEngine(OSystem *system, const GameFlags &flags) : KyraRpgEngine(sy
 	_invPanelOpen = _invPanelButtonShown = _invPanelShown = _invPanelWide = _invPanelGfxLoaded = false;
 	_invPanelSig = 0;
 	_invPanelCanvasW = 0;
-	_invPanelCanvas = _invPanelScratch = _invPanelButtons = _invPanelGapRef = nullptr;
+	_invPanelCanvas = _invPanelScratch = _invPanelGapRef = nullptr;
+	memset(_invPanelColArrow, 0, sizeof(_invPanelColArrow));
 	_invPanelColBg = _invPanelColFrame = _invPanelColLine = 0;
+	_combatPauseEnabled = _combatPaused = _combatPauseInFight = _combatPauseActed = false;
+	_combatPauseReady = 0;
 	_defaultLegendData = 0;
 	_mapCursorOverlay = 0;
 
@@ -268,7 +271,6 @@ LoLEngine::~LoLEngine() {
 	delete[] _sidebarLegend;
 	delete[] _invPanelCanvas;
 	delete[] _invPanelScratch;
-	delete[] _invPanelButtons;
 	delete[] _invPanelGapRef;
 
 	delete[] _landsFile;
@@ -990,6 +992,7 @@ void LoLEngine::runLoop() {
 			_nextScriptFunc = 0;
 		}
 
+		combatPauseUpdate();
 		_timer->update();
 
 		checkFloatingPointerRegions();
@@ -1030,6 +1033,7 @@ void LoLEngine::writeSettings() {
 	ConfMan.setBool("smooth_scrolling", _smoothScrollingEnabled);
 	ConfMan.setBool("auto_savenames", _autoSaveNamesEnabled);
 	ConfMan.setBool("lol_sidebar_map", _sidebarMapEnabled);
+	ConfMan.setBool("lol_combat_pause", _combatPauseEnabled);
 
 	static const Common::Language extraLanguages[] = { Common::EN_ANY, Common::JA_JPN, Common::ES_ESP, Common::ZH_TWN };
 
@@ -1067,6 +1071,7 @@ void LoLEngine::readSettings() {
 	_floatingCursorsEnabled = ConfMan.getBool("floating_cursors");
 	_autoSaveNamesEnabled = ConfMan.getBool("auto_savenames");
 	_sidebarMapEnabled = !ConfMan.hasKey("lol_sidebar_map") || ConfMan.getBool("lol_sidebar_map");
+	_combatPauseEnabled = ConfMan.hasKey("lol_combat_pause") && ConfMan.getBool("lol_combat_pause");
 
 	KyraEngine_v1::readSettings();
 }
