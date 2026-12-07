@@ -18,7 +18,8 @@ own game files in the `gamedata` folder (for the GOG version run
 and its automap can only be viewed full-screen from the inventory. This fork
 makes the game fill a 16:9 display and uses the extra space for a map that is
 always visible, so you never have to leave the game view to check where you are.
-It also adds quality-of-life changes, starting with an expandable inventory.
+It also adds quality-of-life changes such as an expandable inventory and a
+combat pause.
 
 ## Features
 
@@ -43,6 +44,8 @@ It also adds quality-of-life changes, starting with an expandable inventory.
 - **Expandable inventory:** a new button next to the inventory bar opens
   three more rows of slots above it; in 16:9 they reach into the sidebar and
   show all 48 slots at once.
+- **Combat pause:** a button below it stops the game in fights whenever a party
+  member is ready to act, so you can pick attacks and spells at your own pace.
 - **Side map option** in the in-game Game Controls menu to show or hide the
   map sidebar.
 - **WASD movement:** W/S move forward/back, A/D slide left/right, Q/E turn
@@ -51,7 +54,7 @@ It also adds quality-of-life changes, starting with an expandable inventory.
 - **Autosave in the game's Load menu:** ScummVM's periodic autosave is listed
   first under "Load a game" (it stays out of the Save and Delete lists).
 - Fix for a crash (assertion) on an unpaired mouse button release.
-- Debug console commands `give_atlas` and `reveal_map`.
+- Debug console commands `give_atlas`, `reveal_map`, `monsters` and `lure`.
 
 ## Expandable inventory
 
@@ -65,6 +68,18 @@ there just like in the bar, and the bar's arrows still scroll everything.
 | 9 slots in the bar + 27 above it: 36 of the 48 slots at once | Three even rows of 13 reach into the sidebar: all 48 slots at once, map still visible |
 
 *Screenshots of the game running in this fork. Game artwork © its respective owners.*
+
+## Combat pause
+
+The small button with two bars, under the inventory expand button, turns on
+a combat pause. While it is on, the game world (monsters, missiles, attack
+cooldowns) stops when a fight starts and again whenever a party member
+becomes ready to attack or cast. Pick attacks and spells for anyone who is
+ready; each happens at once. Time runs again when everyone has acted, when
+you press Space or Enter, or when the party moves; turning in place keeps the
+pause. The bars are dark when off, blue when on and gold while the game is
+held. A fight is a monster within 3 squares that is chasing or attacking the
+party. The setting is saved.
 
 Build instructions, game data setup, the list of changed files and license
 details are in [lol-widescreen/README.md](lol-widescreen/README.md).

@@ -15,8 +15,8 @@ team. Bugs found with this build should be reported here, not to ScummVM.
 
 The original game is 4:3 and its automap is only reachable full-screen through
 the inventory. This fork fills a 16:9 screen and keeps the map permanently
-visible in the extra space. It also adds quality-of-life changes, starting
-with an expandable inventory.
+visible in the extra space. It also adds quality-of-life changes such as an
+expandable inventory and a combat pause.
 
 ## Features
 
@@ -41,6 +41,8 @@ with an expandable inventory.
   rows of 13 that reach into it, so all 48 inventory slots are on screen at once. Items are picked up and
   put down there exactly as in the bar. The rows continue upwards from the
   bar, and the bar's arrows still scroll everything.
+- **Combat pause.** A button below the expand button stops the game in fights
+  whenever a party member is ready to attack or cast (see below).
 - The full-screen automap from the inventory works as before.
 - **WASD movement.** W/S move forward/back, A/D slide left/right, Q/E turn
   left/right, in addition to the original arrow keys, Home/PgUp and numpad.
@@ -48,7 +50,8 @@ with an expandable inventory.
 - **Autosave in the game's Load menu.** ScummVM's periodic autosave (every
   5 minutes by default) is listed first under "Load a game". It is not
   offered in the Save or Delete lists, so it can't be overwritten there.
-- Debug console (Ctrl+Alt+D) commands: `give_atlas`, `reveal_map`.
+- Debug console (Ctrl+Alt+D) commands: `give_atlas`, `reveal_map`, `monsters`
+  (list the level's monsters) and `lure` (make the hostile ones hunt the party).
 - Set `lol_widescreen=false` in the game's ScummVM config section to get the
   original 4:3 layout back.
 
@@ -64,6 +67,18 @@ there just like in the bar, and the bar's arrows still scroll everything.
 | 9 slots in the bar + 27 above it: 36 of the 48 slots at once | Three even rows of 13 reach into the sidebar: all 48 slots at once, map still visible |
 
 *Screenshots of the game running in this fork. Game artwork © its respective owners.*
+
+## Combat pause
+
+The small button with two bars, under the inventory expand button, turns on
+a combat pause. While it is on, the game world (monsters, missiles, attack
+cooldowns) stops when a fight starts and again whenever a party member
+becomes ready to attack or cast. Pick attacks and spells for anyone who is
+ready; each happens at once. Time runs again when everyone has acted, when
+you press Space or Enter, or when the party moves; turning in place keeps the
+pause. The bars are dark when off, blue when on and gold while the game is
+held. A fight is a monster within 3 squares that is chasing or attacking the
+party. The setting is saved.
 
 ## Download
 
@@ -118,6 +133,8 @@ plain engine/backend code.
 - `engines/kyra/engine/lol.cpp`, `kyra_rpg.*`: Q/W/E/A/S/D movement keys.
 - `engines/kyra/engine/invpanel_lol.cpp` (new): expandable inventory, drawn
   as an overlay so the game's own screen is not changed.
+- `engines/kyra/engine/combatpause_lol.cpp` (new): combat pause; it holds the
+  game timers while party members choose their actions.
 - `engines/kyra/gui/gui_lol.cpp`, `resource/staticres_lol.cpp`: "Side map"
   entry in Game Controls.
 - `engines/kyra/gui/gui_lol.*`: autosave entry in the Load menu.

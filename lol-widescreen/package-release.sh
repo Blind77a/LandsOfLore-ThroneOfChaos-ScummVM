@@ -98,8 +98,8 @@ cat > "$STAGE/README.txt" <<EOF
 Lands of Lore: The Throne of Chaos (1993) Widescreen $VER - an unofficial ScummVM fork
 ======================================================================================
 
-16:9 output with an always-visible automap, an expandable inventory and
-WASD movement for Lands of Lore: The Throne of Chaos (1993, DOS, 256 colors).
+16:9 output with an always-visible automap, an expandable inventory, a
+combat pause and WASD movement for Lands of Lore: The Throne of Chaos (1993, DOS, 256 colors).
 Not an official ScummVM release; please do not report its bugs to ScummVM.
 
 No game files are included. You need your own copy of the game.
