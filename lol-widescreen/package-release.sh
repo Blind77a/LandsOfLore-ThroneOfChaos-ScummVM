@@ -122,7 +122,7 @@ ScummVM and this fork are licensed under the GNU GPL version 3 or later
 SDL2 is included under the zlib license (licenses/SDL2-LICENSE.txt), and
 zlib is built in under its own license (licenses/zlib-LICENSE.txt).
 The complete source code of this build:
-  https://github.com/Blind77a/scummvm/tree/$COMMIT
+  https://github.com/Blind77a/LandsOfLore-ThroneOfChaos-ScummVM/tree/$COMMIT
 Built with lol-widescreen/package-release.sh from that source.
 
 The code, scripts and documentation of this fork were generated with an AI
