@@ -106,6 +106,8 @@ protected:
 	// widescreen mod helpers
 	bool cmdRevealMap(int argc, const char **argv);
 	bool cmdGiveAtlas(int argc, const char **argv);
+	bool cmdListMonsters(int argc, const char **argv);
+	bool cmdLureMonsters(int argc, const char **argv);
 };
 #endif // ENABLE_LOL
 

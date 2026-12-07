@@ -473,6 +473,8 @@ bool Debugger_HoF::cmdPasscodes(int argc, const char **argv) {
 Debugger_LoL::Debugger_LoL(LoLEngine *vm) : Debugger(vm), _vm(vm) {
 	registerCmd("reveal_map", WRAP_METHOD(Debugger_LoL, cmdRevealMap));
 	registerCmd("give_atlas", WRAP_METHOD(Debugger_LoL, cmdGiveAtlas));
+	registerCmd("monsters", WRAP_METHOD(Debugger_LoL, cmdListMonsters));
+	registerCmd("lure", WRAP_METHOD(Debugger_LoL, cmdLureMonsters));
 }
 
 bool Debugger_LoL::cmdRevealMap(int argc, const char **argv) {
@@ -488,6 +490,33 @@ bool Debugger_LoL::cmdGiveAtlas(int argc, const char **argv) {
 	// Enable automap recording (game flag 252), as owning the Magic Atlas does.
 	_vm->_flagsTable[31] |= 0x10;
 	debugPrintf("Automap recording enabled.\n");
+	return true;
+}
+
+bool Debugger_LoL::cmdListMonsters(int argc, const char **argv) {
+	const int px = _vm->_currentBlock & 0x1F, py = _vm->_currentBlock >> 5;
+	debugPrintf("Party at %d,%d\n", px, py);
+	for (int i = 0; i < 30; i++) {
+		const LoLMonster &m = _vm->_monsters[i];
+		if (!m.block)
+			continue;
+		debugPrintf("%2d: at %d,%d mode %d hp %d\n", i, m.block & 0x1F, m.block >> 5, m.mode, m.hitPoints);
+	}
+	return true;
+}
+
+bool Debugger_LoL::cmdLureMonsters(int argc, const char **argv) {
+	// Every hostile monster on the level starts hunting the party.
+	int n = 0;
+	for (int i = 0; i < 30; i++) {
+		LoLMonster &m = _vm->_monsters[i];
+		if (!m.block || m.mode <= 1 || m.mode >= 13)
+			continue;
+		m.flags |= 8;
+		_vm->setMonsterMode(&m, 7);
+		n++;
+	}
+	debugPrintf("%d monsters hunt the party.\n", n);
 	return true;
 }
 #endif // ENABLE_LOL
