@@ -77,6 +77,10 @@ rm -rf "$STAGE" "$BUILD/$NAME.zip"
 mkdir -p "$STAGE/licenses"
 cp out/scummvm.exe "$SDL/lib/x64/SDL2.dll" "$STAGE/"
 cp "$HERE/play.bat" "$HERE/playlastsave.bat" "$HERE/setup-gog.ps1" "$STAGE/"
+# Windows line endings: cmd.exe can miss goto labels in a batch file with bare LF.
+for f in play.bat playlastsave.bat setup-gog.ps1; do
+  sed -i 's/\r$//; s/$/\r/' "$STAGE/$f"
+done
 # The fork README without its screenshots (they are not part of the package).
 python - "$HERE/README.md" "$STAGE/README-fork.md" <<'PY2'
 import sys
@@ -106,12 +110,20 @@ No game files are included. You need your own copy of the game.
 
 Quick start
 -----------
-1. Put your game files in a folder named "gamedata" next to play.bat.
-   For the GOG version, right-click setup-gog.ps1 > "Run with PowerShell"
-   (needs 7-Zip); it extracts the files from GOG's disc image.
-   Or start play.bat with your data folder: play.bat "C:\\path\\to\\data"
-2. Run play.bat. Settings and saves go to the "play" folder next to it.
+1. Unzip this folder anywhere you can write to, for example Documents.
+   It does not need to go into the game's folder, and your GOG install
+   is not changed.
+2. GOG version: install 7-Zip (https://www.7-zip.org), then right-click
+   setup-gog.ps1 > "Run with PowerShell". It finds your GOG install (or
+   asks for its folder) and copies the game files from GOG's disc image
+   (GAME.DAT) into a "gamedata" folder next to play.bat.
+   Other versions: copy the game's files into a folder named "gamedata"
+   next to play.bat, or start play.bat with your data folder:
+   play.bat "C:\\path\\to\\data"
+3. Run play.bat. Settings and saves go to the "play" folder next to it.
    playlastsave.bat continues from your most recent save.
+   If something goes wrong, play.bat and setup-gog.ps1 say what and
+   wait for a key press, and ScummVM's log is play\\scummvm.log.
 
 Features, options and controls: README-fork.md
 
@@ -131,5 +143,17 @@ Lands of Lore and Westwood Studios are trademarks of their respective owners.
 EOF
 unix2dos -q "$STAGE/README.txt" 2>/dev/null || sed -i 's/$/\r/' "$STAGE/README.txt"
 
-(cd "$BUILD" && powershell -NoProfile -Command "Compress-Archive -Path '$NAME' -DestinationPath '$NAME.zip'")
+# Zip with forward slashes in the entry names, as the zip format requires.
+# (Windows PowerShell's Compress-Archive writes backslashes, which unzip on
+# Linux, macOS and the Steam Deck turns into file names instead of folders.)
+python - "$BUILD" "$NAME" <<'PY3'
+import os, sys, zipfile
+build, name = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(os.path.join(build, name + '.zip'), 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    for root, dirs, files in os.walk(os.path.join(build, name)):
+        dirs.sort()
+        for f in sorted(files):
+            full = os.path.join(root, f)
+            z.write(full, os.path.relpath(full, build).replace(os.sep, '/'))
+PY3
 echo "PACKAGE OK: $BUILD/$NAME.zip"

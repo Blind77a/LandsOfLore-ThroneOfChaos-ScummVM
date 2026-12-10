@@ -83,11 +83,20 @@ party. The setting is saved.
 ## Download
 
 Windows (64-bit) builds are on the
-[Releases page](https://github.com/Blind77a/LandsOfLore-ThroneOfChaos-ScummVM/releases). Unzip, put your
-own game files in the `gamedata` folder (for the GOG version run
-`setup-gog.ps1`, which extracts them from GOG's disc image) and start
-`play.bat`, or `playlastsave.bat` to continue from your most recent save
-(the autosave included). No game files are included.
+[Releases page](https://github.com/Blind77a/LandsOfLore-ThroneOfChaos-ScummVM/releases). No game files are included.
+
+1. Unzip the release into a folder you can write to, for example Documents.
+   It does not have to go into the game's folder.
+2. GOG version: install [7-Zip](https://www.7-zip.org), then right-click
+   `setup-gog.ps1` and choose *Run with PowerShell*. It finds your GOG install
+   (or asks for its folder) and copies the game files from GOG's disc image
+   (`GAME.DAT`) into a `gamedata` folder next to `play.bat`. Other versions:
+   copy the game's files into `gamedata` yourself.
+3. Start `play.bat`, or `playlastsave.bat` to continue from your most recent
+   save (the autosave included).
+
+If something goes wrong, `setup-gog.ps1` and `play.bat` say what happened and
+wait for a key press. ScummVM's log is `play\scummvm.log`.
 
 ## Game data
 
