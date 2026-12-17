@@ -76,9 +76,9 @@ STAGE="$BUILD/$NAME"
 rm -rf "$STAGE" "$BUILD/$NAME.zip"
 mkdir -p "$STAGE/licenses"
 cp out/scummvm.exe "$SDL/lib/x64/SDL2.dll" "$STAGE/"
-cp "$HERE/play.bat" "$HERE/playlastsave.bat" "$HERE/setup-gog.ps1" "$STAGE/"
+cp "$HERE/play.bat" "$HERE/playlastsave.bat" "$HERE/setup-gog.ps1" "$HERE/setup-gog.bat" "$STAGE/"
 # Windows line endings: cmd.exe can miss goto labels in a batch file with bare LF.
-for f in play.bat playlastsave.bat setup-gog.ps1; do
+for f in play.bat playlastsave.bat setup-gog.ps1 setup-gog.bat; do
   sed -i 's/\r$//; s/$/\r/' "$STAGE/$f"
 done
 # The fork README without its screenshots (they are not part of the package).
@@ -113,16 +113,17 @@ Quick start
 1. Unzip this folder anywhere you can write to, for example Documents.
    It does not need to go into the game's folder, and your GOG install
    is not changed.
-2. GOG version: install 7-Zip (https://www.7-zip.org), then right-click
-   setup-gog.ps1 > "Run with PowerShell". It finds your GOG install (or
-   asks for its folder) and copies the game files from GOG's disc image
-   (GAME.DAT) into a "gamedata" folder next to play.bat.
+2. GOG version: install 7-Zip (https://www.7-zip.org), then run
+   setup-gog.bat (or just run play.bat: it runs the setup the first time).
+   It finds your GOG install (or asks for its folder) and copies the game
+   files from GOG's disc image (GAME.DAT) into a "gamedata" folder next to
+   play.bat.
    Other versions: copy the game's files into a folder named "gamedata"
    next to play.bat, or start play.bat with your data folder:
    play.bat "C:\\path\\to\\data"
 3. Run play.bat. Settings and saves go to the "play" folder next to it.
    playlastsave.bat continues from your most recent save.
-   If something goes wrong, play.bat and setup-gog.ps1 say what and
+   If something goes wrong, play.bat and setup-gog.bat say what and
    wait for a key press, and ScummVM's log is play\\scummvm.log.
 
 Features, options and controls: README-fork.md
